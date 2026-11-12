@@ -1,0 +1,96 @@
+from __future__ import annotations
+from dataclasses import dataclass
+import numpy as np
+import pandas as pd
+from scipy.special import logsumexp
+from sklearn.preprocessing import StandardScaler
+from hmmlearn.hmm import GaussianHMM
+from .data_engine import returns
+
+FEATURE_DEFINITIONS = {
+    "market_return": "SPY arithmetic return at t",
+    "realized_volatility": "20-observation trailing SPY volatility, including t",
+    "equity_bond_correlation": "60-observation trailing SPY–IEF return correlation, including t",
+    "credit_spread_proxy_change": "HYG return minus LQD return; a liquid credit-risk proxy, not an observed spread",
+    "curve_proxy_change": "IEF return minus SHY return; a duration-price proxy, not a yield-curve slope",
+}
+
+def build_features(prices: pd.DataFrame, vol_window: int = 20, corr_window: int = 60) -> pd.DataFrame:
+    needed = ["SPY", "IEF", "SHY", "LQD", "HYG"]
+    missing = set(needed) - set(prices)
+    if missing: raise ValueError(f"regime features require: {', '.join(sorted(missing))}")
+    r = returns(prices[needed])
+    f = pd.DataFrame(index=r.index)
+    f["market_return"] = r.SPY
+    f["realized_volatility"] = r.SPY.rolling(vol_window, min_periods=vol_window).std()
+    f["equity_bond_correlation"] = r.SPY.rolling(corr_window, min_periods=corr_window).corr(r.IEF)
+    f["credit_spread_proxy_change"] = r.HYG - r.LQD
+    f["curve_proxy_change"] = r.IEF - r.SHY
+    return f.replace([np.inf, -np.inf], np.nan).dropna()
+
+def chronological_split(features: pd.DataFrame, train_fraction: float = .75) -> tuple[pd.DataFrame,pd.DataFrame]:
+    cut = max(1, min(len(features)-1, int(len(features)*train_fraction)))
+    return features.iloc[:cut], features.iloc[cut:]
+
+def filtered_probabilities(model: GaussianHMM, x: np.ndarray) -> tuple[np.ndarray,np.ndarray]:
+    log_emission = model._compute_log_likelihood(x)
+    filt = np.zeros_like(log_emission)
+    pred = np.zeros_like(log_emission)
+    prior = np.asarray(model.startprob_, dtype=float)
+    for t in range(len(x)):
+        pred[t] = prior / prior.sum()
+        log_post = np.log(np.maximum(pred[t], 1e-300)) + log_emission[t]
+        filt[t] = np.exp(log_post - logsumexp(log_post))
+        prior = filt[t] @ model.transmat_
+    return filt, pred
+
+def parameter_count(states: int, features: int) -> int:
+    return (states-1) + states*(states-1) + states*features + states*features*(features+1)//2
+
+def state_interpretations(features: pd.DataFrame, states: np.ndarray, n_states: int) -> list[dict]:
+    rows=[]
+    for k in range(n_states):
+        x=features.iloc[states==k]
+        rows.append({"state":k,"mean_return":float(x.market_return.mean()),"volatility":float(x.market_return.std()),
+                     "mean_correlation":float(x.equity_bond_correlation.mean()),"observations":len(x)})
+    vol_order=sorted(rows,key=lambda x:x["volatility"] if np.isfinite(x["volatility"]) else 9)
+    for rank,row in enumerate(vol_order):
+        if rank==0: row["interpretation"]="Lower-volatility state"
+        elif rank==len(rows)-1: row["interpretation"]="Higher-volatility state"
+        else: row["interpretation"]="Intermediate state"
+    return sorted(rows,key=lambda x:x["state"])
+
+def fit_hmm_candidates(features: pd.DataFrame, states=(2,3,4,5), seed: int=42, train_fraction: float=.75) -> dict:
+    if len(features) < 120: raise ValueError(f"at least 120 complete observations required; found {len(features)}")
+    train, validation = chronological_split(features, train_fraction)
+    scaler=StandardScaler().fit(train)
+    x_train=scaler.transform(train); x_all=scaler.transform(features); x_val=scaler.transform(validation)
+    candidates=[]; fitted={}
+    for k in states:
+        model=GaussianHMM(n_components=k,covariance_type="full",n_iter=300,tol=1e-4,random_state=seed,
+                          min_covar=1e-5,implementation="log").fit(x_train)
+        ll=float(model.score(x_train)); val_ll=float(model.score(x_val)); p=parameter_count(k,x_train.shape[1])
+        candidates.append({"states":k,"train_log_likelihood":ll,"validation_log_likelihood":val_ll,
+                           "validation_log_likelihood_per_observation":val_ll/len(x_val),"aic":2*p-2*ll,
+                           "bic":p*np.log(len(x_train))-2*ll,"converged":bool(model.monitor_.converged)})
+        fitted[k]=model
+    selected=max(candidates,key=lambda x:x["validation_log_likelihood_per_observation"])["states"]
+    model=fitted[selected]
+    filtered,predicted=filtered_probabilities(model,x_all)
+    smoothed=model.predict_proba(x_all); decoded=filtered.argmax(axis=1)
+    stats=state_interpretations(features,decoded,selected)
+    dates=[d.date().isoformat() for d in features.index]
+    timeline=[]
+    for i,d in enumerate(dates):
+        timeline.append({"date":d,"state":int(decoded[i]),"filtered":filtered[i].tolist(),
+                         "predicted":predicted[i].tolist(),"smoothed":smoothed[i].tolist()})
+    durations=(1/np.maximum(1-np.diag(model.transmat_),1e-12)).tolist()
+    return {"model":"Gaussian HMM","selected_states":selected,"selection":"maximum chronological validation log likelihood per observation",
+            "candidates":candidates,"transition_matrix":model.transmat_.tolist(),"expected_durations":durations,
+            "timeline":timeline,"state_statistics":stats,"feature_definitions":FEATURE_DEFINITIONS,"random_seed":seed,
+            "train_start":train.index[0].date().isoformat(),"train_end":train.index[-1].date().isoformat(),
+            "validation_start":validation.index[0].date().isoformat(),"validation_end":validation.index[-1].date().isoformat(),
+            "decision_eligible_after":validation.index[-1].date().isoformat(),
+            "timeline_scope":"Retrospective diagnostics. Only filtered/predicted probabilities after model selection are decision-eligible.",
+            "scaler_fit":"training observations only","smoothed_warning":"Hindsight-based; never use for historical decisions."}
+
