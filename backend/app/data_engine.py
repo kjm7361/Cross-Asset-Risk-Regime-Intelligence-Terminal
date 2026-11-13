@@ -81,3 +81,20 @@ def dataset_metadata(data_dir: Path) -> dict:
             "adjustment": "Adjusted close where supplied; Yahoo refresh requests unadjusted payload and selects Adj Close",
             "missing_policy": "No zero fill; model features use complete common-date observations."}
 
+def refresh_fred(data_dir: Path, start: str="2005-01-01") -> dict:
+    series={"credit_spread":"BAMLH0A0HYM2","yield_curve_slope":"T10Y2Y"}; frames=[]
+    for name,code in series.items():
+        url=f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={code}&cosd={start}"
+        frame=pd.read_csv(url,index_col=0,parse_dates=True,na_values=".").rename(columns={code:name})
+        frames.append(frame)
+    macro=pd.concat(frames,axis=1).sort_index().ffill().dropna(how="all")
+    target=data_dir/"processed"/"fred_macro.parquet"; target.parent.mkdir(parents=True,exist_ok=True); macro.to_parquet(target)
+    meta={"source":"Federal Reserve Bank of St. Louis FRED","series":series,"retrieved_at":datetime.now(timezone.utc).isoformat(),
+          "start":macro.index.min().date().isoformat(),"end":macro.index.max().date().isoformat(),"observations":len(macro),
+          "dataset_id":dataset_version(macro,"fred")}
+    (data_dir/"processed"/"fred_macro.metadata.json").write_text(json.dumps(meta,indent=2)); return meta
+
+def load_fred(data_dir: Path) -> pd.DataFrame | None:
+    path=data_dir/"processed"/"fred_macro.parquet"
+    return pd.read_parquet(path) if path.exists() else None
+

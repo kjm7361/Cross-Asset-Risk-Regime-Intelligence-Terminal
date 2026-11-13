@@ -47,8 +47,18 @@ def correlation_network(prices: pd.DataFrame, window: int=60, threshold: float=.
             if abs(value)>=threshold: edges.append({"source":a,"target":b,"correlation":value,"weight":abs(value)})
     weighted={n["id"]:sum(e["weight"] for e in edges if e["source"]==n["id"] or e["target"]==n["id"]) for n in nodes}
     degree={n["id"]:sum(1 for e in edges if e["source"]==n["id"] or e["target"]==n["id"]) for n in nodes}
+    adjacency=np.zeros((len(nodes),len(nodes))); lookup={n["id"]:i for i,n in enumerate(nodes)}
+    for e in edges:
+        i,j=lookup[e["source"]],lookup[e["target"]]; adjacency[i,j]=adjacency[j,i]=e["weight"]
+    if adjacency.any():
+        values,vectors=np.linalg.eigh(adjacency); central=np.abs(vectors[:,-1]); central/=central.max() or 1
+    else: central=np.zeros(len(nodes))
+    from scipy.sparse.csgraph import connected_components
+    _,labels=connected_components(adjacency>0,directed=False)
+    eigenvector={n["id"]:float(central[i]) for i,n in enumerate(nodes)}; communities={n["id"]:int(labels[i]) for i,n in enumerate(nodes)}
     possible=len(nodes)*(len(nodes)-1)/2
     return {"nodes":nodes,"edges":edges,"statistics":{"density":len(edges)/possible if possible else 0,
-            "degree":degree,"weighted_degree":weighted},"window":len(r),"threshold":threshold,"method":method,
+            "degree":degree,"weighted_degree":weighted,"eigenvector_centrality":eigenvector,"communities":communities,
+            "community_count":len(set(labels.tolist()))},"window":len(r),"threshold":threshold,"method":method,
             "warning":"Correlation edges are statistical associations, not causal exposures or obligations."}
 

@@ -4,8 +4,8 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from .analytics import classify_regime, portfolio_returns, risk_metrics
 from .config import settings
-from .data_engine import UNIVERSE, DataError, dataset_version, dataset_metadata, load_prices, refresh_yahoo, returns
-from .regimes import build_features, fit_hmm_candidates
+from .data_engine import UNIVERSE, DataError, dataset_version, dataset_metadata, load_prices, refresh_yahoo, refresh_fred, load_fred, returns
+from .regimes import build_features, fit_hmm_candidates, walk_forward_probabilities
 from .dependencies import covariance_matrix, correlation_network, pca_analysis, rolling_covariance
 from .schemas import Asset, Dashboard, Metric, PortfolioRequest
 
@@ -57,6 +57,9 @@ def refresh():
     version, rows = refresh_yahoo(settings.data_dir)
     return {"dataset_id": version, "rows": rows, "status": "completed"}
 
+@app.post("/api/data/macro/refresh")
+def refresh_macro(): return refresh_fred(settings.data_dir)
+
 @app.get("/api/datasets/current")
 def current_dataset(): return dataset_metadata(settings.data_dir)
 
@@ -64,7 +67,7 @@ def current_dataset(): return dataset_metadata(settings.data_dir)
 def hmm_regimes(seed: int=Query(42,ge=0,le=2_147_483_647), train_fraction: float=Query(.75,ge=.6,le=.9)):
     prices, source, _=load_prices(settings.data_dir)
     try:
-        features=build_features(prices)
+        macro=load_fred(settings.data_dir); features=build_features(prices,macro=macro)
         result=fit_hmm_candidates(features,seed=seed,train_fraction=train_fraction)
     except ValueError as exc: raise HTTPException(422,detail={"code":"INSUFFICIENT_REGIME_DATA","message":str(exc)}) from exc
     asset_returns=returns(prices).reindex(features.index)
@@ -74,8 +77,19 @@ def hmm_regimes(seed: int=Query(42,ge=0,le=2_147_483_647), train_fraction: float
         sample=asset_returns.loc[decoded==state]
         result["asset_performance"][str(state)]={a:{"mean_return":float(sample[a].mean()),"volatility":float(sample[a].std())}
             for a in sample if sample[a].notna().sum()>2}
+    baseline=classify_regime(returns(prices[["SPY","IEF","LQD","HYG","SHY"]]).reindex(features.index),60)
+    result["baseline_timeline"]=[{"date":i.date().isoformat(),"label":x.regime,"confidence":float(x.confidence)} for i,x in baseline.iterrows()]
+    result["macro_source"]="FRED observed series" if macro is not None else "ETF proxy fallback"
     result.update({"dataset_id":dataset_version(prices,source),"source":source,"observations":len(features)})
     return result
+
+@app.get("/api/regimes/walk-forward")
+def walk_forward(states: int=Query(3,ge=2,le=5),minimum_train: int=Query(500,ge=120),refit_interval: int=Query(252,ge=20),seed: int=42):
+    prices,source,_=load_prices(settings.data_dir); features=build_features(prices,macro=load_fred(settings.data_dir))
+    try: rows=walk_forward_probabilities(features,states,minimum_train,refit_interval,seed)
+    except ValueError as exc: raise HTTPException(422,detail={"code":"INSUFFICIENT_WALK_FORWARD_DATA","message":str(exc),"observations":len(features)}) from exc
+    return {"dataset_id":dataset_version(prices,source),"states":states,"minimum_train":minimum_train,"refit_interval":refit_interval,
+            "timeline":rows,"method":"Expanding-window refit; each estimate uses observations available through trained_through only."}
 
 @app.get("/api/dependencies/covariance")
 def covariance(method: str=Query("sample",pattern="^(sample|ewma|ledoit_wolf)$"), window: int=Query(252,ge=20,le=5000)):

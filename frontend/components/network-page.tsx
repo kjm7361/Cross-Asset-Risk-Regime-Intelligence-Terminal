@@ -53,12 +53,13 @@ return?:number}})=>p.dataType==="edge"?`ρ = ${p.data.correlation?.toFixed(3)}`:
 <p>{data?.edges.length??0} retained edges</p>
 </article>
 <article>
-<small>MOST CENTRAL</small>{data&&Object.entries(data.statistics.weighted_degree).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v],i)=>
+<small>EIGENVECTOR CENTRALITY</small>{data&&Object.entries(data.statistics.eigenvector_centrality).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v],i)=>
 <div className="rank" key={k}>
 <span>{i+1}</span>
 <b>{k}</b>
 <em>{v.toFixed(2)}</em>
 </div>)}</article>
+<article><small>COMMUNITIES</small><strong>{data?.statistics.community_count??"—"}</strong><p>Connected threshold communities</p></article>
 <article className="legend">
 <small>EDGE ENCODING</small>
 <p>

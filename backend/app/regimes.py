@@ -13,9 +13,11 @@ FEATURE_DEFINITIONS = {
     "equity_bond_correlation": "60-observation trailing SPY–IEF return correlation, including t",
     "credit_spread_proxy_change": "HYG return minus LQD return; a liquid credit-risk proxy, not an observed spread",
     "curve_proxy_change": "IEF return minus SHY return; a duration-price proxy, not a yield-curve slope",
+    "credit_spread_change": "Daily change in FRED ICE BofA US High Yield Option-Adjusted Spread (BAMLH0A0HYM2)",
+    "yield_curve_slope": "FRED 10-Year Treasury minus 2-Year Treasury constant-maturity spread (T10Y2Y)",
 }
 
-def build_features(prices: pd.DataFrame, vol_window: int = 20, corr_window: int = 60) -> pd.DataFrame:
+def build_features(prices: pd.DataFrame, vol_window: int = 20, corr_window: int = 60, macro: pd.DataFrame | None=None) -> pd.DataFrame:
     needed = ["SPY", "IEF", "SHY", "LQD", "HYG"]
     missing = set(needed) - set(prices)
     if missing: raise ValueError(f"regime features require: {', '.join(sorted(missing))}")
@@ -24,8 +26,13 @@ def build_features(prices: pd.DataFrame, vol_window: int = 20, corr_window: int 
     f["market_return"] = r.SPY
     f["realized_volatility"] = r.SPY.rolling(vol_window, min_periods=vol_window).std()
     f["equity_bond_correlation"] = r.SPY.rolling(corr_window, min_periods=corr_window).corr(r.IEF)
-    f["credit_spread_proxy_change"] = r.HYG - r.LQD
-    f["curve_proxy_change"] = r.IEF - r.SHY
+    if macro is not None and {"credit_spread","yield_curve_slope"}.issubset(macro.columns):
+        aligned=macro.reindex(f.index).ffill()
+        f["credit_spread_change"] = aligned.credit_spread.diff()
+        f["yield_curve_slope"] = aligned.yield_curve_slope
+    else:
+        f["credit_spread_proxy_change"] = r.HYG - r.LQD
+        f["curve_proxy_change"] = r.IEF - r.SHY
     return f.replace([np.inf, -np.inf], np.nan).dropna()
 
 def chronological_split(features: pd.DataFrame, train_fraction: float = .75) -> tuple[pd.DataFrame,pd.DataFrame]:
@@ -87,10 +94,22 @@ def fit_hmm_candidates(features: pd.DataFrame, states=(2,3,4,5), seed: int=42, t
     durations=(1/np.maximum(1-np.diag(model.transmat_),1e-12)).tolist()
     return {"model":"Gaussian HMM","selected_states":selected,"selection":"maximum chronological validation log likelihood per observation",
             "candidates":candidates,"transition_matrix":model.transmat_.tolist(),"expected_durations":durations,
-            "timeline":timeline,"state_statistics":stats,"feature_definitions":FEATURE_DEFINITIONS,"random_seed":seed,
+            "timeline":timeline,"state_statistics":stats,"feature_definitions":{k:FEATURE_DEFINITIONS[k] for k in features.columns},"random_seed":seed,
             "train_start":train.index[0].date().isoformat(),"train_end":train.index[-1].date().isoformat(),
             "validation_start":validation.index[0].date().isoformat(),"validation_end":validation.index[-1].date().isoformat(),
             "decision_eligible_after":validation.index[-1].date().isoformat(),
             "timeline_scope":"Retrospective diagnostics. Only filtered/predicted probabilities after model selection are decision-eligible.",
             "scaler_fit":"training observations only","smoothed_warning":"Hindsight-based; never use for historical decisions."}
+
+def walk_forward_probabilities(features: pd.DataFrame,n_states: int=3,minimum_train: int=500,refit_interval: int=252,seed: int=42) -> list[dict]:
+    if len(features)<=minimum_train: raise ValueError("insufficient observations for walk-forward estimation")
+    rows=[]
+    for start in range(minimum_train,len(features),refit_interval):
+        stop=min(start+refit_interval,len(features)); train=features.iloc[:start]; test=features.iloc[start:stop]
+        scaler=StandardScaler().fit(train); model=GaussianHMM(n_components=n_states,covariance_type="full",n_iter=300,
+            tol=1e-4,random_state=seed,min_covar=1e-5,implementation="log").fit(scaler.transform(train))
+        combined=pd.concat([train.tail(1),test]); filtered,predicted=filtered_probabilities(model,scaler.transform(combined))
+        for i,date in enumerate(test.index,1): rows.append({"date":date.date().isoformat(),"filtered":filtered[i].tolist(),
+            "predicted":predicted[i].tolist(),"state":int(filtered[i].argmax()),"trained_through":train.index[-1].date().isoformat()})
+    return rows
 

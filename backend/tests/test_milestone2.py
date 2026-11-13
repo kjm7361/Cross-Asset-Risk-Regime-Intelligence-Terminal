@@ -3,7 +3,7 @@ import pandas as pd
 from hmmlearn.hmm import GaussianHMM
 from sklearn.preprocessing import StandardScaler
 from app.dependencies import covariance_matrix, correlation_network, pca_analysis, rolling_covariance
-from app.regimes import build_features, chronological_split, filtered_probabilities, fit_hmm_candidates
+from app.regimes import build_features, chronological_split, filtered_probabilities, fit_hmm_candidates, walk_forward_probabilities
 
 def synthetic_prices(n=320, seed=7):
     rng=np.random.default_rng(seed); idx=pd.bdate_range("2018-01-01",periods=n)
@@ -60,4 +60,20 @@ def test_network_edges_match_threshold_and_no_duplicates():
     pairs={(e["source"],e["target"]) for e in result["edges"]}
     assert len(pairs)==len(result["edges"])
     assert all(e["weight"]>=.2 and e["source"]!=e["target"] for e in result["edges"])
+    assert set(result["statistics"]["eigenvector_centrality"])=={n["id"] for n in result["nodes"]}
+    assert result["statistics"]["community_count"]>=1
+
+def test_walk_forward_training_dates_precede_signals():
+    f=build_features(synthetic_prices(420)); rows=walk_forward_probabilities(f,n_states=2,minimum_train=140,refit_interval=60,seed=5)
+    assert rows and all(x["trained_through"]<x["date"] for x in rows)
+    assert all(np.isclose(sum(x["filtered"]),1) and np.isclose(sum(x["predicted"]),1) for x in rows)
+
+def test_fred_features_use_only_timestamp_available_values():
+    prices=synthetic_prices(); idx=prices.index
+    macro=pd.DataFrame({"credit_spread":np.linspace(3,5,len(idx)),"yield_curve_slope":np.linspace(1,-1,len(idx))},index=idx)
+    f=build_features(prices,macro=macro)
+    assert "credit_spread_change" in f and "yield_curve_slope" in f
+    changed=macro.copy(); changed.loc[f.index[-1]:,"credit_spread"]=99
+    earlier=build_features(prices,macro=changed).loc[:f.index[-2]]
+    assert np.allclose(f.loc[earlier.index],earlier)
 

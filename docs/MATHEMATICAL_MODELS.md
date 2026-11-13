@@ -16,6 +16,8 @@ The baseline compares rolling annualized equal-weight market volatility with its
 
 For a Gaussian HMM, `z_t` follows a first-order Markov chain and `x_t | z_t=k ~ N(mu_k, Sigma_k)`. Candidate state counts 2–5 use full covariance matrices and are compared with AIC, BIC, and chronological validation likelihood. The selected model maximizes validation log likelihood per observation. Training-only standardization prevents validation leakage. Trading simulations may use only filtered `P(z_t|x_1:t)` or one-step predicted probabilities after model selection; smoothed `P(z_t|x_1:T)` is hindsight-only.
 
+The macro-aware feature path uses the observed FRED high-yield option-adjusted spread change and 10-year minus 2-year Treasury slope. Missing historical macro values are never synthesized. If no FRED cache exists, the model explicitly reports ETF proxy features instead. The walk-forward endpoint uses expanding training windows and records the final training date for every subsequent probability estimate.
+
 ## Covariance and PCA
 
 The API implements sample covariance, exponentially weighted covariance, Ledoit–Wolf shrinkage, and rolling pairwise covariance. Matrices are symmetrized after estimation. PCA is fit to standardized complete-case returns and reports eigenvalues, explained-variance ratios, and loadings. Components are statistical directions; their signs are arbitrary and they are not automatically economic factors.
