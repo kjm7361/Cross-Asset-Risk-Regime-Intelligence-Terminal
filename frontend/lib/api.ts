@@ -18,6 +18,7 @@ export interface PortfolioRiskInput {
   covariance: CovarianceEstimator;
   estimation_window: number;
   benchmark?: string;
+  confidence?: number;
 }
 
 export interface PortfolioRiskSummary {
@@ -53,6 +54,98 @@ export async function getPortfolioRisk(input: PortfolioRiskInput, signal?: Abort
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new Error(error.detail?.message ?? error.detail?.[0]?.msg ?? `Risk calculation failed (${response.status})`);
+  }
+  return response.json();
+}
+
+export const getPortfolioAssets = () => request<PortfolioAsset[]>("/api/assets");
+
+export interface PortfolioAsset {
+  ticker: string;
+  name: string;
+  asset_class: string;
+}
+
+export const optimizationMethods = {
+  equal_weight: "Equal weight",
+  minimum_variance: "Minimum variance",
+  mean_variance: "Mean–variance",
+  risk_parity: "Risk parity",
+  maximum_diversification: "Maximum diversification",
+  minimum_cvar: "Minimum CVaR",
+} as const;
+
+export type OptimizationMethod = keyof typeof optimizationMethods;
+export interface PortfolioBounds { minimum?: number; maximum?: number; }
+
+export interface OptimizationInput extends Omit<PortfolioRiskInput, "weights"> {
+  assets: string[];
+  method: OptimizationMethod;
+  risk_aversion: number;
+  confidence: number;
+  expected_returns: {
+    method: "historical" | "zero" | "custom";
+    annual_returns?: Record<string, number>;
+  };
+  constraints: {
+    default_weight: PortfolioBounds;
+    asset_weights: Record<string, PortfolioBounds>;
+    asset_classes: Record<string, PortfolioBounds>;
+    previous_weights?: Record<string, number>;
+    max_turnover?: number;
+  };
+}
+
+interface Allocation {
+  weights: Record<string, number>;
+  expected_return: number;
+  annualized_volatility: number;
+}
+
+export interface OptimizationResult extends Allocation {
+  method: OptimizationMethod;
+  frontier: Allocation[];
+  asset_class_exposure: Record<string, number>;
+  turnover: number | null;
+  historical_var: number;
+  historical_es: number;
+  confidence: number;
+  diagnostics: {
+    solver: string;
+    status: string;
+    message: string;
+    iterations: number;
+    max_constraint_violation: number;
+    max_risk_budget_error: number | null;
+    warnings: string[];
+  };
+  metadata: {
+    dataset_id: string;
+    observations: number;
+    estimation_start: string;
+    estimation_end: string;
+    warnings: string[];
+  };
+  benchmark: {
+    ticker: string;
+    observations: number;
+    benchmark_annualized_return: number;
+    benchmark_annualized_volatility: number;
+    portfolio_annualized_return: number;
+    portfolio_annualized_volatility: number;
+    tracking_error: number;
+    beta: number | null;
+  } | null;
+}
+
+export async function getOptimization(input: OptimizationInput, signal: AbortSignal): Promise<OptimizationResult> {
+  const response = await fetch(`${API}/api/portfolio/optimize`, {
+    method: "POST", headers: {"Content-Type": "application/json"}, signal,
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.detail?.message ?? error.detail?.[0]?.msg ?? `Optimization failed (${response.status})`);
   }
   return response.json();
 }

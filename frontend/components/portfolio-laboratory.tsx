@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect, useMemo, useState} from "react";
+import {PortfolioOptimizer} from "./portfolio-optimizer";
 import {getPortfolioRisk, type CovarianceEstimator, type PortfolioRiskInput, type PortfolioRiskSummary} from "../lib/api";
 
 const percent = (value: number | null) => value === null ? "Unavailable" : `${(100 * value).toFixed(2)}%`;
@@ -24,11 +25,18 @@ export function PortfolioLaboratory() {
   const [covariance, setCovariance] = useState<CovarianceEstimator>("sample");
   const [benchmark, setBenchmark] = useState("SPY");
   const [state, setState] = useState<{input: PortfolioRiskInput; result?: PortfolioRiskSummary; error?: string}>();
-  const weights = useMemo(() => readWeights(allocations), [allocations]);
+  const [optimize, setOptimize] = useState(false);
+  const [optimizedAllocation, setOptimizedAllocation] = useState<Pick<PortfolioRiskInput, "weights" | "confidence"> | null>(null);
+  const manualWeights = useMemo(() => readWeights(allocations), [allocations]);
+  const weights = optimize ? optimizedAllocation?.weights : manualWeights;
+  const riskConfidence = optimize ? optimizedAllocation?.confidence : undefined;
   const validWindow = Number.isInteger(Number(window)) && Number(window) >= 20 && Number(window) <= 5000;
-  const input = useMemo<PortfolioRiskInput | null>(() => weights && validWindow ? {
-    weights, covariance, estimation_window: Number(window), benchmark: benchmark.trim().toUpperCase() || undefined,
-  } : null, [weights, validWindow, covariance, window, benchmark]);
+  const assumptions = useMemo<Omit<PortfolioRiskInput, "weights"> | null>(() => validWindow ? {
+    covariance, estimation_window: Number(window), benchmark: benchmark.trim().toUpperCase() || undefined,
+  } : null, [validWindow, covariance, window, benchmark]);
+  const input = useMemo<PortfolioRiskInput | null>(() => weights && assumptions ? {
+    ...assumptions, weights, confidence: riskConfidence,
+  } : null, [weights, assumptions, riskConfidence]);
 
   useEffect(() => {
     if (!input) return;
@@ -49,7 +57,7 @@ export function PortfolioLaboratory() {
   const active = state?.input === input ? state : undefined;
   const result = active?.result;
   const metrics = result?.metrics;
-  const confidence = result ? `${Math.round(result.confidence * 100)}%` : "";
+  const confidence = result ? `${result.confidence * 100}%` : "";
   const values = metrics ? [
     ["Annualized volatility", percent(metrics.annualized_volatility)],
     ["Annualized return", percent(metrics.annualized_return)],
@@ -66,7 +74,7 @@ export function PortfolioLaboratory() {
       <div className="panelhead"><h2>Portfolio assumptions</h2></div>
       <div className="portfolio-controls">
         <label>Allocations (%)<textarea value={allocations} rows={4} spellCheck={false}
-          onChange={event => setAllocations(event.target.value)} aria-describedby="allocation-help"/>
+          onChange={event => { setAllocations(event.target.value); setOptimize(false); }} aria-describedby="allocation-help"/>
           <small id="allocation-help">One ticker and percentage per line. Total must equal 100%.</small>
         </label>
         <label>Covariance estimator<select value={covariance}
@@ -79,12 +87,15 @@ export function PortfolioLaboratory() {
         <label>Benchmark ticker<input value={benchmark} onChange={event => setBenchmark(event.target.value)}/></label>
       </div>
     </section>
-    {!weights && <p role="status">Enter unique tickers with nonnegative allocations totaling 100%.</p>}
+    <PortfolioOptimizer assumptions={assumptions} previousWeights={manualWeights} active={optimize}
+      onActivate={() => setOptimize(true)} onWeights={setOptimizedAllocation}/>
+    {optimize && <button type="button" className="portfolio-optimize" onClick={() => setOptimize(false)}>Use manual allocations</button>}
+    {!optimize && !manualWeights && <p role="status">Enter unique tickers with nonnegative allocations totaling 100%.</p>}
     {!validWindow && <p role="status">Enter an estimation window from 20 to 5,000 periods.</p>}
     {input && !active && <p role="status">Calculating portfolio risk…</p>}
     {active?.error && <p role="alert">{active.error}</p>}
     {result && <section className="panel" aria-label="Portfolio risk results">
-      <div className="panelhead"><h2>Portfolio risk</h2></div>
+      <div className="panelhead"><h2>Portfolio risk · {optimize ? "Optimized allocation" : "Manual allocation"}</h2></div>
       <div className="portfolio-results">
         <p>{result.metadata.observations} {result.metadata.return_frequency} observations · {result.metadata.estimation_start} to {result.metadata.estimation_end}</p>
         <dl className="metricgrid">{values.map(([label, value]) => <div className="metric" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>

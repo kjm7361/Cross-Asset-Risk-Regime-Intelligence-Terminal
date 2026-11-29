@@ -1,6 +1,6 @@
 # Milestone 3 Phase 3 · Quantitative Risk Engine
 
-**Status: open.** The risk backend and manual Portfolio Laboratory passed verification. The checkout and the only remote branch, `main`, were based on Milestone 2 commit `c8d3961`. The working tree contained partial risk code, and the navigation contained a disabled Portfolio Laboratory entry. The completed optimizer and its laboratory workflow were unavailable, so the acceptance check for passing optimized weights to risk remains open. The checked-out project had no development checklist file. [Development checklist](DEVELOPMENT_CHECKLIST.md)
+**Status: complete.** The original Phase 1 and 2 sources were unavailable in the identified checkout and remote. The authorized reconstruction restored the optimizer workflow on `milestone-3-integration` and verified its handoff to the Phase 3 risk summary. The 26 original Phase 3 files were preserved in recovery commit `4480652`. [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md)
 
 ## Delivered calculations
 
@@ -36,7 +36,7 @@ All entries are `POST` routes with Pydantic request and response models. Each su
 
 ## Portfolio Laboratory
 
-The existing navigation opens a minimal view using the terminal's dark theme. It accepts a ticker and percentage per line, a covariance estimator, an estimation window, and an optional benchmark ticker. Valid changes trigger a debounced request with cancellation of superseded calculations. The view shows volatility, annualized return, drawdown, historical VaR and ES, Sharpe, beta, signed risk allocation, and data provenance. The reusable `getPortfolioRisk` client accepts weight maps for a future optimizer handoff in the intended branch.
+The Portfolio Laboratory preserves a manual view using the terminal’s dark theme. It accepts a ticker and percentage per line, a covariance estimator, an estimation window, and an optional benchmark ticker. Valid changes trigger a debounced request with cancellation of superseded calculations. The view shows volatility, annualized return, drawdown, historical VaR and ES, Sharpe, beta, signed risk allocation, and data provenance. The optimization panel sends full-precision optimized weights, confidence, covariance, estimation window, and benchmark to the existing `getPortfolioRisk` client.
 
 In a headless Chrome session against the production frontend and live local API, annualized volatility moved from **9.23%** for 60/40 SPY/IEF with a 60-period sample, to **11.17%** after changing weights to 75/25, to **10.08%** after selecting Ledoit–Wolf, to **10.66%** after extending the window to 120 periods. Each matched the API. The browser also verified weight-validation feedback, server errors for an unknown ticker, and recovery with valid inputs.
 
@@ -70,11 +70,11 @@ The tail models fit 248 overlapping five-period losses. A sensitivity run with L
 
 | Check | Result |
 | --- | --- |
-| Complete backend suite, local historical cache | 58 passed, 1,049 warnings |
-| Complete backend suite, bundled monthly fallback | 58 passed, 1,049 warnings |
+| Complete backend suite, local historical cache | 78 passed, including the original 58 tests |
+| Complete backend suite, bundled monthly fallback | 78 passed |
 | Targeted quantitative and risk API suite | 48 passed, 3 warnings |
 | All ten risk endpoints on cached daily data | HTTP 200 for each |
-| Historical risk, optimizer-free browser path | Passed against the production UI and live local API |
+| Portfolio Laboratory browser tests | Manual and optimized allocations verified against the production UI and live local API |
 | Strict TypeScript | `tsc --noEmit --strict --incremental false` passed |
 | Production frontend | `npm run build` passed with Next.js 15.5.29 |
 | Available Milestone 1 and 2 behavior | Backend dashboard, dataset, dependency, HMM, correlation and walk-forward regression tests passed |
@@ -92,9 +92,9 @@ Warnings came from Starlette TestClient, pandas and hmmlearn compatibility with 
 - **Modified frontend** — `frontend/components/{sidebar,workspace}.tsx`, `frontend/lib/api.ts`, and `frontend/app/globals.css`.
 - **Documentation** — Updated `README.md` and `docs/MATHEMATICAL_MODELS.md`. Added this report and `docs/DEVELOPMENT_CHECKLIST.md`.
 
-## Limitations and remaining acceptance work
+## Limitations
 
 - The provider cache uses adjusted-close history that can be revised. Historical-weight inputs should come from archived decisions. Date-based decisions represent availability by close, and the replay omits execution costs and slippage.
 - Sparse tails, model misspecification, and extreme moments limit inference. Horizon estimation can use overlapping losses, while backtest scoring uses nonoverlapping realized horizons. Market and forecast error dependence can still affect asymptotic likelihood-ratio p-values.
 - The bundled dataset contains monthly observations and cannot supply daily volatility or a long VaR backtest. The source trading calendar bounds missing-day detection. Descriptive drawdown duration counts usable observations.
-- Resolve the remaining acceptance item by locating the completed Phase 1 and 2 checkout, wiring its optimizer result to the existing risk-summary client, and verifying optimized weights, covariance and window updates through that workflow. Phase 4 and the full Risk Intelligence Dashboard are outside this delivery.
+- The optimizer and the risk summary can fit different asset universes when selected assets receive zero weight. This affects shrinkage estimates and can affect the aligned date sample. The laboratory displays the risk summary as a separate calculation.

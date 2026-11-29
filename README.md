@@ -48,7 +48,9 @@ Advanced portfolio optimization, stress testing, experiment persistence, and cau
 
 ## Quantitative risk engine
 
-Open **Portfolio Laboratory** in the terminal to enter allocations and compare risk as you change weights, the estimation window, or the covariance model. The API accepts fixed weights or a historical weight schedule for VaR backtests.
+Open **Portfolio Laboratory** to enter weights manually or select assets and optimize under allocation, class exposure, and turnover limits. Choose an expected-return model, covariance estimator, and estimation window. The laboratory charts the efficient frontier and fitted allocation and sends optimized weights directly to the risk API. Change settings to recalculate the active optimization, or select **Use manual allocations** to return to the original flow.
+
+Send selected tickers, an optimization method, and optional constraints to `POST /api/portfolio/optimize`. Use `POST /api/portfolio/efficient-frontier` for frontier-only requests. The risk API accepts fixed weights or a historical weight schedule for VaR backtests.
 
 All routes use `POST`. Send decimal weights, such as `{"weights":{"SPY":0.6,"IEF":0.4},"benchmark":"SPY","estimation_window":252}`, to `/api/risk`. The summary includes performance, modeled and realized volatility, portfolio/asset risk contributions, drawdown, benchmark exposures, and VaR/Expected Shortfall. Focused routes under `/api/risk` include `/var`, `/expected-shortfall`, `/contributions`, `/rolling`, `/drawdown`, `/benchmark`, `/backtest`, `/sensitivity`, and `/covariance-comparison`. OpenAPI documents the request and response models.
 
@@ -57,7 +59,6 @@ The engine supports native, daily, weekly, or monthly observations where the dat
 ## Research roadmap
 
 1. Add GMM and Markov-switching comparison models.
-2. Add portfolio optimization using the completed risk decomposition engine.
-3. Add durable asynchronous experiments with locked test sets and block-bootstrap intervals.
-4. Add scenario sensitivity models and research exports.
+2. Add durable asynchronous experiments with locked test sets and block-bootstrap intervals.
+3. Add scenario sensitivity models and research exports.
 

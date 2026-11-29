@@ -90,6 +90,25 @@ These diagnostics require at least 30 scored forecasts. Sparse events, unequal r
 
 Recompute selected volatility, HHI, and historical/Gaussian tail losses under parameter overrides. Report baseline, modified values, and modified minus baseline. A concentration shock replaces `w_i` by `w_i^k/Σ_j w_j^k`, with `k>0`. An asset volatility multiplier scales its centered historical returns about its sample mean for sensitivity tail estimates. For covariance risk the method first estimates `Σ` on original returns, then applies the positive diagonal transformation `DΣD`. The congruence transformation preserves positive semidefiniteness and the fitted shrinkage structure. Shocks that create invalid simple returns are rejected. Covariance estimator changes affect modeled volatility. Tail models use the realized or shocked portfolio return series directly.
 
+## Portfolio optimization
+
+Let `w` be the selected asset weights, `Σ` the annualized covariance from the risk engine, and `μ` the vector of expected arithmetic annual returns. Historical means multiply the sample average by the annualization factor. The zero model sets every expectation to zero. The custom model requires an annual return for each selected asset. Realized benchmark comparisons use aligned compounded returns and realized annualized volatility.
+
+| Method | Objective |
+| --- | --- |
+| Equal weight | Set each weight to `1/n` and verify feasibility. |
+| Minimum variance | Minimize `wᵀΣw`. |
+| Mean–variance | Minimize `λwᵀΣw/2 − μᵀw` for positive risk aversion `λ`. |
+| Risk parity | Minimize the sum of squared deviations of `w_i(Σw)_i/(wᵀΣw)` from `1/n`. The constrained problem can have local optima. A deterministic multistart and the largest risk-budget deviation are reported. |
+| Maximum diversification | Minimize `wᵀΣw/(wᵀs)²`, with `s_i=√Σ_ii`. The reported objective is the negative diversification ratio. The ratio requires positive portfolio volatility. |
+| Minimum CVaR | Minimize `q + Σ_t u_t/[T(1−c)]` subject to `u_t ≥ max(0, −wᵀr_t − q)`. Here `q` is free, `c` is confidence, and `T` counts complete one-period return scenarios. The fitted loss is the historical Expected Shortfall defined above. |
+
+Every allocation is long-only and fully invested. Default per-asset bounds can be overridden by ticker. Asset-class bounds apply to sums of selected weights in the class. Turnover is half the sum of absolute weight changes over the union of selected assets and prior holdings. Holdings outside the selection are liquidated for the turnover calculation. The linear programs introduce auxiliary variables for the absolute changes.
+
+The optimizer verifies feasibility using HiGHS. The same solver handles historical CVaR as a sparse linear program. SLSQP with analytical gradients solves variance-based and risk-budget objectives. The final allocation is checked against the original constraints within `10^-7`. Solver failures and infeasible portfolios return an explicit error. Numerical convergence establishes a feasible candidate for risk parity and provides no global optimality certificate.
+
+The efficient frontier solves minimum variance subject to a sequence of expected-return floors from the global minimum-variance allocation to the highest feasible expected return. When there is only one efficient expected-return level it reports one point. The selected allocation can lie below the frontier. The frontier and optimized estimates are in-sample and sensitive to model and data choices. The Phase 3 handoff independently recomputes risk for the returned weights. Its complete-case sample can differ when zero-weight tickers have missing history. Ledoit–Wolf can also produce a different volatility because the shrinkage target depends on the fitted asset universe.
+
 ## Regime baseline
 
 The baseline compares rolling annualized equal-weight market volatility with its expanding historical median, then separates positive and negative contemporaneous market returns. It is deterministic, interpretable, and intentionally weaker than the proposed latent-state models. It must not be read as causal or predictive.
