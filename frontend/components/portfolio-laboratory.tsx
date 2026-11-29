@@ -1,0 +1,99 @@
+"use client";
+
+import {useEffect, useMemo, useState} from "react";
+import {getPortfolioRisk, type CovarianceEstimator, type PortfolioRiskInput, type PortfolioRiskSummary} from "../lib/api";
+
+const percent = (value: number | null) => value === null ? "Unavailable" : `${(100 * value).toFixed(2)}%`;
+const ratio = (value: number | null) => value === null ? "Unavailable" : value.toFixed(2);
+
+function readWeights(text: string) {
+  const weights: Record<string, number> = Object.create(null);
+  for (const line of text.split("\n").filter(line => line.trim())) {
+    const [ticker, allocation, extra] = line.trim().split(/\s+/);
+    const value = Number(allocation);
+    if (!/^[A-Z][A-Z0-9.-]*$/i.test(ticker) || !Number.isFinite(value) || value < 0 || extra ||
+        Object.hasOwn(weights, ticker.toUpperCase())) return null;
+    weights[ticker.toUpperCase()] = value / 100;
+  }
+  return Math.abs(Object.values(weights).reduce((sum, value) => sum + value, 0) - 1) <= 1e-6 ? weights : null;
+}
+
+export function PortfolioLaboratory() {
+  const [allocations, setAllocations] = useState("SPY 60\nIEF 40");
+  const [window, setWindow] = useState("60");
+  const [covariance, setCovariance] = useState<CovarianceEstimator>("sample");
+  const [benchmark, setBenchmark] = useState("SPY");
+  const [state, setState] = useState<{input: PortfolioRiskInput; result?: PortfolioRiskSummary; error?: string}>();
+  const weights = useMemo(() => readWeights(allocations), [allocations]);
+  const validWindow = Number.isInteger(Number(window)) && Number(window) >= 20 && Number(window) <= 5000;
+  const input = useMemo<PortfolioRiskInput | null>(() => weights && validWindow ? {
+    weights, covariance, estimation_window: Number(window), benchmark: benchmark.trim().toUpperCase() || undefined,
+  } : null, [weights, validWindow, covariance, window, benchmark]);
+
+  useEffect(() => {
+    if (!input) return;
+    const controller = new AbortController();
+    const timeout = globalThis.setTimeout(() => {
+      getPortfolioRisk(input, controller.signal).then(result => {
+        if (!controller.signal.aborted) setState({input, result});
+      }).catch((error: Error) => {
+        if (!controller.signal.aborted) setState({input, error: error.message});
+      });
+    }, 300);
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [input]);
+
+  const active = state?.input === input ? state : undefined;
+  const result = active?.result;
+  const metrics = result?.metrics;
+  const confidence = result ? `${Math.round(result.confidence * 100)}%` : "";
+  const values = metrics ? [
+    ["Annualized volatility", percent(metrics.annualized_volatility)],
+    ["Annualized return", percent(metrics.annualized_return)],
+    ["Maximum drawdown", percent(metrics.max_drawdown)],
+    [`Historical VaR (${confidence})`, percent(metrics.historical_var)],
+    [`Historical ES (${confidence})`, percent(metrics.historical_es)],
+    ["Sharpe ratio", ratio(metrics.sharpe_ratio)],
+    ["Benchmark beta", ratio(metrics.beta)],
+  ] : [];
+
+  return <main className="content">
+    <header className="pagehead"><h1>Portfolio Laboratory</h1></header>
+    <section className="panel">
+      <div className="panelhead"><h2>Portfolio assumptions</h2></div>
+      <div className="portfolio-controls">
+        <label>Allocations (%)<textarea value={allocations} rows={4} spellCheck={false}
+          onChange={event => setAllocations(event.target.value)} aria-describedby="allocation-help"/>
+          <small id="allocation-help">One ticker and percentage per line. Total must equal 100%.</small>
+        </label>
+        <label>Covariance estimator<select value={covariance}
+          onChange={event => setCovariance(event.target.value as CovarianceEstimator)}>
+          <option value="sample">Sample</option><option value="rolling">Rolling</option>
+          <option value="ewma">Exponentially weighted</option><option value="ledoit_wolf">Ledoit–Wolf</option>
+        </select></label>
+        <label>Estimation window (periods)<input type="number" min={20} max={5000} value={window}
+          onChange={event => setWindow(event.target.value)}/></label>
+        <label>Benchmark ticker<input value={benchmark} onChange={event => setBenchmark(event.target.value)}/></label>
+      </div>
+    </section>
+    {!weights && <p role="status">Enter unique tickers with nonnegative allocations totaling 100%.</p>}
+    {!validWindow && <p role="status">Enter an estimation window from 20 to 5,000 periods.</p>}
+    {input && !active && <p role="status">Calculating portfolio risk…</p>}
+    {active?.error && <p role="alert">{active.error}</p>}
+    {result && <section className="panel" aria-label="Portfolio risk results">
+      <div className="panelhead"><h2>Portfolio risk</h2></div>
+      <div className="portfolio-results">
+        <p>{result.metadata.observations} {result.metadata.return_frequency} observations · {result.metadata.estimation_start} to {result.metadata.estimation_end}</p>
+        <dl className="metricgrid">{values.map(([label, value]) => <div className="metric" key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <h3>Share of modeled volatility</h3>
+        <dl className="portfolio-contributions">{Object.entries(result.risk_contributions).map(([ticker, contribution]) =>
+          <div key={ticker}><dt>{ticker}</dt><dd>{percent(contribution.percent)}</dd></div>)}</dl>
+        <p className="caption">{result.metadata.source} · {result.metadata.dataset_id}</p>
+        {result.metadata.warnings.length > 0 && <ul className="warning">{result.metadata.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>}
+      </div>
+    </section>}
+  </main>;
+}
