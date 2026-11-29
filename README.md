@@ -56,6 +56,14 @@ All routes use `POST`. Send decimal weights, such as `{"weights":{"SPY":0.6,"IEF
 
 The engine supports native, daily, weekly, or monthly observations where the dataset permits them, 90% through 99% confidence levels including 97.5%, and configurable notional, horizon, and risk-free rate. Daily data require the historical cache. The bundled prices support a shorter monthly demonstration. See the [mathematical models](docs/MATHEMATICAL_MODELS.md), [Phase 3 implementation report](docs/MILESTONE_3_PHASE_3_REPORT.md), and [development checklist](docs/DEVELOPMENT_CHECKLIST.md).
 
+## Monte Carlo Simulation
+
+Open **Monte Carlo Simulation** from the sidebar or use **Simulate allocation** in the Portfolio Laboratory to carry over full-precision weights and calibration assumptions. The page supports Gaussian, covariance-matched Student-t, and independent or moving-block historical bootstrap. Run manual or optimized allocations with buy-and-hold or periodic rebalancing, and compare all three models under historical-return assumptions.
+
+The simulator requires at least 20 complete daily return observations from the historical cache. The bundled monthly sample remains available for earlier analytics. Use **Calibration through** for point-in-time scenarios. Sampling intervals describe precision conditional on the fitted model.
+
+The validated POST routes under `/api/simulation` are `/run`, `/compare`, `/distributions`, `/paths`, and `/convergence`. Results contain bounded summaries, seed, calibration details, and execution time. See the [mathematical models](docs/MATHEMATICAL_MODELS.md) and [Phase 4 report](docs/MILESTONE_3_PHASE_4_REPORT.md).
+
 ## Research roadmap
 
 1. Add GMM and Markov-switching comparison models.

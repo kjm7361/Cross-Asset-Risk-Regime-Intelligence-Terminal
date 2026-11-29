@@ -22,8 +22,13 @@
   - [x] Verify manual and optimized weights through the Portfolio Laboratory and live risk API.
   - [x] Pass backend regression and optimizer tests, strict TypeScript, production build, and browser integration.
   - [x] Document formulas, limitations, and verification.
-- [ ] Phase 4 · Monte Carlo Risk Simulation
+- [x] Phase 4 · Monte Carlo Risk Simulation
+  - [x] Implement Gaussian, covariance-matched Student-t, and independent or moving-block bootstrap.
+  - [x] Support manual and optimized allocations with common calibration and both portfolio strategies.
+  - [x] Verify path, tail, uncertainty, convergence, and distribution comparison calculations.
+  - [x] Pass all previous tests, 38 new Monte Carlo tests, strict TypeScript, production build, and browser checks.
+  - [x] Verify all five routes on historical ETF data and document runtime and limitations.
 - [ ] Phase 5 · Stress Testing
 - [ ] Phase 7 · Risk Intelligence Dashboard
 
-[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md)
+[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md)

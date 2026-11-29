@@ -109,6 +109,33 @@ The optimizer verifies feasibility using HiGHS. The same solver handles historic
 
 The efficient frontier solves minimum variance subject to a sequence of expected-return floors from the global minimum-variance allocation to the highest feasible expected return. When there is only one efficient expected-return level it reports one point. The selected allocation can lie below the frontier. The frontier and optimized estimates are in-sample and sensitive to model and data choices. The Phase 3 handoff independently recomputes risk for the returned weights. Its complete-case sample can differ when zero-weight tickers have missing history. Ledoit–Wolf can also produce a different volatility because the shrinkage target depends on the fitted asset universe.
 
+## Monte Carlo simulation
+
+### Calibration and asset returns
+
+The simulation uses chronological adjusted-close simple returns `r_t=P_t/P_(t−1)−1` on a daily trading calendar. An optional `as_of` cutoff slices prices before building returns, estimating parameters, solving portfolio weights, or computing the dataset identifier. At least 20 complete daily observations are required. The requested trailing window counts dated rows before complete-case exclusion. Missing asset quotes produce missing returns and invalidate any moving block that spans the gap. A date absent from the source calendar cannot be distinguished from a market closure.
+
+Manual portfolios and the Phase 1 optimizer share the same configuration for period, drift, and covariance. The common calibration universe can retain zero-weight tickers so shrinkage and aligned observations agree between optimization, Phase 3 risk, and simulation. Phase 3 calls without an explicit calibration universe retain their positive-weight behavior. Historical drift is the mean daily simple return. Zero drift sets the mean to zero. Custom arithmetic annual expectations divide by 252.
+
+| Model | Conditional daily return vector |
+| --- | --- |
+| Gaussian | `r = μ + Lz`, with `z ~ N(0,I)` and `LLᵀ = Σ`. The joint draw preserves fitted linear covariance. Draws are independent through time. |
+| Student-t | `r = μ + Lz √((ν−2)/Q)`, where `Q ~ χ²_ν` independently of `z`. One shared scale per vector creates joint tail dependence and `E[(ν−2)/Q]=1` ensures covariance `Σ` for `ν>2`. Degrees of freedom at or below four imply an infinite daily fourth moment. Draws are independent through time. |
+| Independent historical bootstrap | Draw complete historical return rows uniformly with replacement. Each row keeps the observed cross-asset vector. The daily draws are independent. |
+| Moving-block historical bootstrap | Draw starting indices uniformly among overlapping, consecutive complete blocks of length `b`. Concatenate independent blocks and trim the final block to the horizon. Within-block temporal and cross-sectional dependence survive. Dependence across block boundaries is lost. Edge observations have unequal marginal selection probabilities. [Künsch (1989)](https://doi.org/10.1214/aos/1176347265) |
+
+The covariance factor uses `Σ=U diag(λ) Uᵀ` and `L=U diag(√max(0,λ))`. Phase 3 validates covariance before factorization and records any roundoff-scale PSD adjustment. A singular covariance produces legitimate degenerate draws. Bootstrap samples actual vectors, so custom or zero drift is rejected and the configured covariance estimator does not alter bootstrap draws. When weights are optimized, the chosen covariance estimator can still influence the allocation.
+
+### Wealth, losses, and uncertainty
+
+Starting wealth `W_0` equals notional. For buy-and-hold, `W_t=W_0 Σ_i w_i ∏_(j=1)^t(1+r_(i,j))`. For periodic rebalancing, the same weighted asset growth formula applies within each holding segment. At a rebalance boundary it uses segment-ending wealth as new starting wealth and resets the weights. Daily rebalancing is the special case `W_t=W_(t−1)(1+wᵀr_t)`. All paths use the full precision of the submitted allocation and omit fees and slippage. Simple-return draws at or below −100%, nonfinite returns, and nonpositive or overflowing wealth cause an explicit model error. The simulator never clamps or resamples an invalid draw.
+
+Terminal return is `R=W_H/W_0−1`, and terminal loss is `L_H=−R`. Positive VaR and ES denote losses. VaR uses the inverse empirical CDF on all terminal losses. ES averages exactly the worst `1−c` probability mass, allowing partial mass at the boundary. Multiplying the loss fractions by notional gives monetary risk. The loss probabilities use strict exceedance `P(L_H>0)` and `P(L_H>threshold)`. Maximum drawdown is the largest `1−W_t/max_(0≤u≤t)W_u` within each path. Reported descriptive percentiles use linear interpolation. The one-period Gaussian VaR benchmark is the Phase 3 analytical `−wᵀμ + Φ⁻¹(c)√(wᵀΣw)`. [Rockafellar and Uryasev, upper-tail risk formulation](https://sites.math.washington.edu/~rtr/papers/rtr179-CVaR1.pdf)
+
+Monte Carlo sampling intervals condition on the dataset, weights and fitted parameters. The mean uses a normal interval based on `s/√N`. Probabilities use Wilson intervals. Median and VaR use binomial rank intervals. ES uses an asymptotic normal interval with plug-in standard error `sd(max(L−VaR,0)/(1−c))/√N`. That approximation is fragile at discrete quantile boundaries and in sparse tails. Convergence uses nested prefixes of a single seeded run. Their estimates are dependent, and a narrower sampling interval leaves calibration, market regime, distribution choice, and data uncertainty unresolved.
+
+Terminal analytics and drawdowns use every simulated path. The daily fan uses all paths up to 8,192 and a uniform seeded subset above that count. Only eight randomly selected paths accompany the fan. Separate seeded streams control return innovations, Student-t scale, and display sampling. Identical inputs and software produce reproducible numerical outputs apart from timing. Limits cap the horizon at 252 trading days, runs at 100,000 paths, assets at 40, and each model at 500 million asset-day draws. Intermediate asset output is processed in batches. These outputs describe simulated scenarios under chosen assumptions.
+
 ## Regime baseline
 
 The baseline compares rolling annualized equal-weight market volatility with its expanding historical median, then separates positive and negative contemporaneous market returns. It is deterministic, interpretable, and intentionally weaker than the proposed latent-state models. It must not be read as causal or predictive.

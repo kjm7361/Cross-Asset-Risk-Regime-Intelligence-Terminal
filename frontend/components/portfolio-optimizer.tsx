@@ -86,7 +86,7 @@ function OptimizationResults({result}: {result: OptimizationResult}) {
     <p>Expected annual return {pct(result.expected_return)} · Optimizer volatility {pct(result.annualized_volatility)}
       {result.turnover !== null && ` · Turnover ${pct(result.turnover)}`}</p>
     {Object.values(result.weights).some(weight => weight === 0) && <p className="caption">
-      The optimizer estimates covariance on the selected universe. Portfolio risk uses assets with positive weights.
+      The selected asset universe is used for optimization, risk, and simulation, including zero-weight positions.
     </p>}
     {resultCharts(result)}
     <p>Asset classes · {Object.entries(result.asset_class_exposure).map(([group, weight]) => `${group} ${pct(weight)}`).join(" · ")}</p>
@@ -121,7 +121,7 @@ export function PortfolioOptimizer({assumptions, previousWeights, active, onActi
   previousWeights: Record<string, number> | null;
   active: boolean;
   onActivate: () => void;
-  onWeights: (allocation: Pick<OptimizationResult, "weights" | "confidence"> | null) => void;
+  onWeights: (allocation: (Pick<OptimizationResult, "weights" | "confidence" | "method"> & {expected_returns: OptimizationInput["expected_returns"]}) | null) => void;
 }) {
   const [universe, setUniverse] = useState<PortfolioAsset[]>([]);
   const [assetError, setAssetError] = useState("");
@@ -169,10 +169,11 @@ export function PortfolioOptimizer({assumptions, previousWeights, active, onActi
     if (!key) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      getOptimization(JSON.parse(key) as OptimizationInput, controller.signal).then(result => {
+      const configuration = JSON.parse(key) as OptimizationInput;
+      getOptimization(configuration, controller.signal).then(result => {
         if (controller.signal.aborted) return;
         setState({key, attempt, result});
-        onWeights(result);
+        onWeights({...result, expected_returns: configuration.expected_returns});
       }).catch((error: Error) => {
         if (!controller.signal.aborted) setState({key, attempt, error: error.message});
       });

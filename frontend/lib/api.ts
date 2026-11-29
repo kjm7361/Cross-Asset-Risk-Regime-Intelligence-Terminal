@@ -15,6 +15,7 @@ export type CovarianceEstimator = "sample" | "rolling" | "ewma" | "ledoit_wolf";
 
 export interface PortfolioRiskInput {
   weights: Record<string, number>;
+  calibration_assets?: string[];
   covariance: CovarianceEstimator;
   estimation_window: number;
   benchmark?: string;

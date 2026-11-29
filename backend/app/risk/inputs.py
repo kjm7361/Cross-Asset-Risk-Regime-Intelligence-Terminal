@@ -12,6 +12,13 @@ def validate_weights(weights: dict[str, float]) -> dict[str, float]:
     return {ticker: weight / total for ticker, weight in weights.items() if weight > 0}
 
 
+def normalize_assets(assets: list[str]) -> list[str]:
+    normalized = [asset.strip().upper() for asset in assets]
+    if any(not asset for asset in normalized) or len(set(normalized)) != len(normalized):
+        raise ValueError("select unique, nonempty asset tickers")
+    return normalized
+
+
 def prepare_returns(prices: pd.DataFrame, assets: set[str], requested: str) -> tuple[pd.DataFrame, str, int]:
     if missing := assets - set(prices):
         raise ValueError(f"unknown assets: {', '.join(sorted(missing))}")

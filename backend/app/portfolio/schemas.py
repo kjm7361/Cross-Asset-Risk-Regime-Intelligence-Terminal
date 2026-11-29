@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, field_validator, model_validator
 
-from ..risk.inputs import validate_weights
+from ..risk.inputs import normalize_assets, validate_weights
 from ..risk.schemas import Confidence, Covariance, CovarianceDetails, Frequency, Weights, Window
 
 Method = Literal["equal_weight", "minimum_variance", "mean_variance", "risk_parity",
@@ -80,10 +80,7 @@ class OptimizationRequest(BaseModel):
     @field_validator("assets")
     @classmethod
     def unique_assets(cls, assets):
-        normalized = [asset.strip().upper() for asset in assets]
-        if any(not asset for asset in normalized) or len(set(normalized)) != len(normalized):
-            raise ValueError("select unique, nonempty asset tickers")
-        return normalized
+        return normalize_assets(assets)
 
 
 class Allocation(BaseModel):

@@ -13,6 +13,20 @@ from ..risk.tail import estimate_tail
 from .constraints import FeasibleSet, TOLERANCE, asset_class
 
 
+def expected_asset_returns(returns, assets, config, annualization):
+    if config.method == "custom":
+        if set(config.annual_returns) != set(assets):
+            raise ValueError("custom annual returns must cover exactly the selected assets")
+        means = np.array([config.annual_returns[asset] for asset in assets])
+    elif config.method == "zero":
+        means = np.zeros(len(assets))
+    else:
+        means = returns.mean().to_numpy() * annualization
+    if not np.isfinite(means).all() or np.max(np.abs(means)) > 100:
+        raise ValueError("annual expected returns must be finite fractions between -100 and 100")
+    return means
+
+
 class PortfolioOptimizer:
     def __init__(self, prices, source, request):
         self.request = request
@@ -27,7 +41,7 @@ class PortfolioOptimizer:
         self.covariance = covariance
         self.matrix = covariance.to_numpy() * self.annual
         self.variance_scale = max(float(np.diag(self.matrix).max()), 1e-12)
-        self.means = self.expected_asset_returns()
+        self.means = expected_asset_returns(self.returns, self.assets, request.expected_returns, self.annual)
         self.constraints = FeasibleSet(self.assets, request.constraints)
         self.initial = self.constraints.linear(np.zeros(self.constraints.size)).x
         equal = np.full(len(self.assets), 1 / len(self.assets))
@@ -51,20 +65,6 @@ class PortfolioOptimizer:
             self.metadata["warnings"].append(f"Excluded {missing} incomplete portfolio return rows.")
         if len(sample) < request.estimation_window:
             self.metadata["warnings"].append("The dataset provides fewer periods than the requested window.")
-
-    def expected_asset_returns(self):
-        config = self.request.expected_returns
-        if config.method == "custom":
-            if set(config.annual_returns) != set(self.assets):
-                raise ValueError("custom annual returns must cover exactly the selected assets")
-            means = np.array([config.annual_returns[asset] for asset in self.assets])
-        elif config.method == "zero":
-            means = np.zeros(len(self.assets))
-        else:
-            means = self.returns.mean().to_numpy() * self.annual
-        if not np.isfinite(means).all() or np.max(np.abs(means)) > 100:
-            raise ValueError("annual expected returns must be finite fractions between -100 and 100")
-        return means
 
     def variance(self, weights):
         return float(weights @ self.matrix @ weights)
@@ -197,7 +197,7 @@ class PortfolioOptimizer:
                 "portfolio_annualized_volatility": port_perf["realized_annualized_volatility"],
                 "tracking_error": benchmark["tracking_error"], "beta": benchmark["beta"]}
 
-    def optimize(self):
+    def optimize(self, *, include_frontier=True):
         method = self.request.method
         feasible = self.constraints
         warnings = []
@@ -255,7 +255,7 @@ class PortfolioOptimizer:
             group = asset_class(ticker)
             groups[group] = groups.get(group, 0.) + weight
         benchmark = self.compare_benchmark(portfolio)
-        return {**allocation, "method": method, "frontier": self.frontier(), "metadata": self.metadata,
+        return {**allocation, "method": method, "frontier": self.frontier() if include_frontier else [], "metadata": self.metadata,
                 "diagnostics": {"solver": solver, "status": status, "message": str(message),
                                 "iterations": int(iterations), "objective": objective_value,
                                 "max_constraint_violation": feasible.violation(feasible.vector(weights)),

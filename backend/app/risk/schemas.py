@@ -3,7 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, field_validator, model_validator
 
-from .inputs import validate_weights
+from .inputs import normalize_assets, validate_weights
 
 Confidence = Literal[.90, .95, .975, .99]
 Covariance = Literal["sample", "rolling", "ewma", "ledoit_wolf"]
@@ -24,6 +24,7 @@ class RiskSettings(BaseModel):
 
 class PortfolioRequest(RiskSettings):
     weights: Weights
+    calibration_assets: list[str] | None = Field(default=None, min_length=1, max_length=40)
     estimation_window: Window | None = None
     rolling_window: int = Field(default=20, ge=2, le=1000)
     covariance_span: int = Field(default=60, ge=2, le=5000)
@@ -40,6 +41,14 @@ class PortfolioRequest(RiskSettings):
     @classmethod
     def check_benchmark(cls, value):
         return validate_weights(value) if isinstance(value, dict) else value
+
+    @model_validator(mode="after")
+    def check_calibration(self):
+        if self.calibration_assets is not None:
+            self.calibration_assets = normalize_assets(self.calibration_assets)
+            if not set(self.weights) <= set(self.calibration_assets):
+                raise ValueError("calibration assets must contain every invested ticker")
+        return self
 
 
 class WeightDecision(BaseModel):

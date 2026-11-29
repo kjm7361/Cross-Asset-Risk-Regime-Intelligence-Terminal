@@ -23,6 +23,16 @@ def horizon_returns(returns: pd.Series, horizon: int) -> pd.Series:
 
 def empirical_tail(losses: np.ndarray, weights: np.ndarray, alpha: float) -> tuple[float, float]:
     """VaR uses the inverse CDF; ES integrates the top alpha probability mass."""
+    if np.all(weights == weights[0]):
+        descending = np.sort(losses)[::-1]
+        # Uniform tail mass has an exact rank; avoid accumulated floating-point error.
+        size = alpha * len(losses)
+        nearest = round(size)
+        if nearest > 0 and abs(size-nearest) <= 8*np.finfo(float).eps*len(losses):
+            size = float(nearest)
+        whole = min(int(size), len(losses)-1)
+        es = (descending[:whole].sum() + (size-whole)*descending[whole]) / size
+        return float(descending[whole]), float(es)
     order = np.argsort(losses, kind="stable")[::-1]
     losses, weights = losses[order], weights[order]
     cumulative = np.cumsum(weights)

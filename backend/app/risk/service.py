@@ -40,11 +40,12 @@ def envelope(meta):
 class PortfolioSnapshot:
     def __init__(self, prices, source, settings, volatility_multipliers=None):
         self.prices, self.source, self.settings = prices, source, settings
-        self.weights = pd.Series(settings.weights)
+        assets = settings.calibration_assets or list(settings.weights)
+        self.weights = pd.Series(settings.weights).reindex(assets, fill_value=0.)
         self.benchmark_weights = ({settings.benchmark: 1.} if isinstance(settings.benchmark, str)
                                   else settings.benchmark)
         returns, self.frequency, self.annualization = prepare_returns(
-            prices, set(settings.weights) | set(self.benchmark_weights or {}), settings.return_frequency)
+            prices, set(assets) | set(self.benchmark_weights or {}), settings.return_frequency)
         self.assets = returns.loc[:, self.weights.index]
         if settings.estimation_window is not None:
             self.assets = self.assets.tail(settings.estimation_window)
@@ -53,7 +54,7 @@ class PortfolioSnapshot:
         self.unshocked_assets = self.assets
         self.volatility_factors = None
         if volatility_multipliers:
-            if unknown := set(volatility_multipliers) - set(self.assets):
+            if unknown := set(volatility_multipliers) - set(settings.weights):
                 raise ValueError(f"volatility multipliers require invested assets: {', '.join(sorted(unknown))}")
             mean = self.assets.dropna().mean()
             factors = pd.Series(volatility_multipliers).reindex(self.assets.columns, fill_value=1.)
@@ -61,7 +62,7 @@ class PortfolioSnapshot:
             self.assets = mean + (self.assets - mean) * factors
             if (self.assets <= -1).any().any():
                 raise ValueError("volatility shock produced an asset loss of 100% or more")
-        self.portfolio = weighted_returns(self.assets, settings.weights)
+        self.portfolio = weighted_returns(self.assets, self.weights.to_dict())
         self.complete = self.portfolio.dropna()
         if len(self.complete) < 2:
             raise ValueError("at least two complete portfolio returns are required")
@@ -76,6 +77,7 @@ class PortfolioSnapshot:
                        "missing": "Complete-case estimates. Rolling charts and compounded horizons exclude windows crossing missing rows.",
                        "annualization": "252 daily, 52 weekly, 12 monthly. Volatility uses the square-root annualization convention.",
                        "portfolio_weights": self.settings.weights,
+                       "calibration_assets": self.weights.index.tolist(),
                        "benchmark_weights": self.benchmark_weights,
                        "risk_free_rate": self.settings.risk_free_rate,
                        "rolling_window": self.settings.rolling_window,

@@ -1,32 +1,22 @@
 "use client";
 
 import {useEffect, useMemo, useState} from "react";
+import {readWeights} from "../lib/allocation";
+import type {PortfolioSnapshot} from "../lib/simulation";
 import {PortfolioOptimizer} from "./portfolio-optimizer";
-import {getPortfolioRisk, type CovarianceEstimator, type PortfolioRiskInput, type PortfolioRiskSummary} from "../lib/api";
+import {getPortfolioRisk, type CovarianceEstimator, type PortfolioRiskInput, type PortfolioRiskSummary, type OptimizationInput, type OptimizationMethod} from "../lib/api";
 
 const percent = (value: number | null) => value === null ? "Unavailable" : `${(100 * value).toFixed(2)}%`;
 const ratio = (value: number | null) => value === null ? "Unavailable" : value.toFixed(2);
 
-function readWeights(text: string) {
-  const weights: Record<string, number> = Object.create(null);
-  for (const line of text.split("\n").filter(line => line.trim())) {
-    const [ticker, allocation, extra] = line.trim().split(/\s+/);
-    const value = Number(allocation);
-    if (!/^[A-Z][A-Z0-9.-]*$/i.test(ticker) || !Number.isFinite(value) || value < 0 || extra ||
-        Object.hasOwn(weights, ticker.toUpperCase())) return null;
-    weights[ticker.toUpperCase()] = value / 100;
-  }
-  return Math.abs(Object.values(weights).reduce((sum, value) => sum + value, 0) - 1) <= 1e-6 ? weights : null;
-}
-
-export function PortfolioLaboratory() {
+export function PortfolioLaboratory({onSimulate}: {onSimulate?: (portfolio: PortfolioSnapshot) => void}) {
   const [allocations, setAllocations] = useState("SPY 60\nIEF 40");
   const [window, setWindow] = useState("60");
   const [covariance, setCovariance] = useState<CovarianceEstimator>("sample");
   const [benchmark, setBenchmark] = useState("SPY");
   const [state, setState] = useState<{input: PortfolioRiskInput; result?: PortfolioRiskSummary; error?: string}>();
   const [optimize, setOptimize] = useState(false);
-  const [optimizedAllocation, setOptimizedAllocation] = useState<Pick<PortfolioRiskInput, "weights" | "confidence"> | null>(null);
+  const [optimizedAllocation, setOptimizedAllocation] = useState<(Pick<PortfolioRiskInput, "weights" | "confidence"> & {expected_returns: OptimizationInput["expected_returns"]; method: OptimizationMethod}) | null>(null);
   const manualWeights = useMemo(() => readWeights(allocations), [allocations]);
   const weights = optimize ? optimizedAllocation?.weights : manualWeights;
   const riskConfidence = optimize ? optimizedAllocation?.confidence : undefined;
@@ -35,8 +25,8 @@ export function PortfolioLaboratory() {
     covariance, estimation_window: Number(window), benchmark: benchmark.trim().toUpperCase() || undefined,
   } : null, [validWindow, covariance, window, benchmark]);
   const input = useMemo<PortfolioRiskInput | null>(() => weights && assumptions ? {
-    ...assumptions, weights, confidence: riskConfidence,
-  } : null, [weights, assumptions, riskConfidence]);
+    ...assumptions, weights, confidence: riskConfidence, calibration_assets: optimize ? Object.keys(weights) : undefined,
+  } : null, [weights, assumptions, riskConfidence, optimize]);
 
   useEffect(() => {
     if (!input) return;
@@ -89,6 +79,10 @@ export function PortfolioLaboratory() {
     </section>
     <PortfolioOptimizer assumptions={assumptions} previousWeights={manualWeights} active={optimize}
       onActivate={() => setOptimize(true)} onWeights={setOptimizedAllocation}/>
+    {input && onSimulate && <button type="button" className="portfolio-optimize" onClick={() =>
+      onSimulate({weights: input.weights, confidence: input.confidence, covariance, estimation_window: input.estimation_window,
+        expected_returns: optimize ? optimizedAllocation?.expected_returns : undefined,
+        method: optimize ? optimizedAllocation?.method : undefined})}>Simulate allocation</button>}
     {optimize && <button type="button" className="portfolio-optimize" onClick={() => setOptimize(false)}>Use manual allocations</button>}
     {!optimize && !manualWeights && <p role="status">Enter unique tickers with nonnegative allocations totaling 100%.</p>}
     {!validWindow && <p role="status">Enter an estimation window from 20 to 5,000 periods.</p>}
