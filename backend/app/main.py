@@ -2,14 +2,18 @@ from datetime import timezone
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from .analytics import classify_regime, portfolio_returns, risk_metrics
+from .analytics import classify_regime, risk_metrics
 from .config import settings
 from .data_engine import UNIVERSE, DataError, dataset_version, dataset_metadata, load_prices, refresh_yahoo, refresh_fred, load_fred, returns
 from .regimes import build_features, fit_hmm_candidates, walk_forward_probabilities
 from .dependencies import covariance_matrix, correlation_network, pca_analysis, rolling_covariance
-from .schemas import Asset, Dashboard, Metric, PortfolioRequest
+from .schemas import Asset, Dashboard, Metric
+from .risk.routes import router as risk_router
+from .portfolio.routes import router as portfolio_router
 
 app = FastAPI(title=settings.app_name, version="0.1.0")
+app.include_router(risk_router)
+app.include_router(portfolio_router)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","), allow_methods=["*"], allow_headers=["*"])
 
 @app.exception_handler(DataError)
@@ -119,11 +123,4 @@ def network(window: int=Query(60,ge=10,le=1000), threshold: float=Query(.4,ge=0,
         if prices.empty: raise HTTPException(422,detail={"code":"INVALID_DATE","message":"No observations on or before as_of"})
     result=correlation_network(prices,window,threshold,method)
     result["dataset_id"]=dataset_version(prices,source); result["as_of"]=prices.index[-1].date().isoformat(); return result
-
-@app.post("/api/risk")
-def portfolio_risk(body: PortfolioRequest):
-    prices, source, _ = load_prices(settings.data_dir)
-    try: result = risk_metrics(portfolio_returns(prices, body.weights), body.confidence)
-    except ValueError as exc: raise HTTPException(422, detail={"code":"INVALID_PORTFOLIO", "message":str(exc)}) from exc
-    return {"source": source, "confidence": body.confidence, "holding_period": "1 observation", "losses_positive": True, "metrics": result}
 

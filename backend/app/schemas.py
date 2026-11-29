@@ -1,6 +1,8 @@
 from datetime import date, datetime
 from typing import Literal
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel
+
+from .risk.schemas import PortfolioRequest as PortfolioRequest, VaRBacktestRequest as VaRBacktestRequest
 
 class Asset(BaseModel):
     ticker: str
@@ -32,15 +34,3 @@ class Dashboard(BaseModel):
     correlation: dict[str, dict[str, float]]
     observations: int
     limitations: list[str]
-
-class PortfolioRequest(BaseModel):
-    weights: dict[str, float] = Field(min_length=1)
-    confidence: float = Field(default=.95, gt=.5, lt=1)
-    @model_validator(mode="after")
-    def valid_weights(self):
-        if abs(sum(self.weights.values()) - 1) > 1e-6:
-            raise ValueError("weights must sum to 1")
-        if any(v < 0 for v in self.weights.values()):
-            raise ValueError("weights must be non-negative")
-        return self
-

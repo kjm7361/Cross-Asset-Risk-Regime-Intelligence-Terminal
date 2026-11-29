@@ -1,6 +1,6 @@
 # Cross-Asset Risk & Regime Intelligence Terminal
 
-A research-oriented platform for studying cross-asset dependence, market states, and portfolio risk. Milestones 1 and 2 provide a working Next.js terminal, FastAPI quantitative engine, daily-data ingestion, Gaussian HMM model selection, filtered/predicted/smoothed probabilities, covariance estimators, PCA, and an interactive correlation network.
+A research-oriented platform for studying cross-asset dependence, market states, and portfolio risk. Milestones 1–3 provide a working Next.js terminal, FastAPI quantitative engine, daily-data ingestion, Gaussian HMM research, covariance and PCA analytics, a correlation network, and a quantitative portfolio risk engine.
 
 ## Quick start
 
@@ -8,7 +8,7 @@ Requirements: Node 22+, Python 3.11+, and `uv`.
 
 ```bash
 cd backend
-uv sync --extra test
+uv sync --extra test --extra research
 uv run uvicorn app.main:app --reload
 ```
 
@@ -46,10 +46,19 @@ The feature set uses SPY returns, trailing SPY volatility, trailing SPY–IEF co
 
 Advanced portfolio optimization, stress testing, experiment persistence, and causal network analysis remain outside Milestone 2. ETF returns are proxies and are not equivalent to direct holdings. Yahoo availability and adjusted-price conventions can change and should be reviewed for publication-grade research.
 
+## Quantitative risk engine
+
+Open **Portfolio Laboratory** to enter weights manually or select assets and optimize under allocation, class exposure, and turnover limits. Choose an expected-return model, covariance estimator, and estimation window. The laboratory charts the efficient frontier and fitted allocation and sends optimized weights directly to the risk API. Change settings to recalculate the active optimization, or select **Use manual allocations** to return to the original flow.
+
+Send selected tickers, an optimization method, and optional constraints to `POST /api/portfolio/optimize`. Use `POST /api/portfolio/efficient-frontier` for frontier-only requests. The risk API accepts fixed weights or a historical weight schedule for VaR backtests.
+
+All routes use `POST`. Send decimal weights, such as `{"weights":{"SPY":0.6,"IEF":0.4},"benchmark":"SPY","estimation_window":252}`, to `/api/risk`. The summary includes performance, modeled and realized volatility, portfolio/asset risk contributions, drawdown, benchmark exposures, and VaR/Expected Shortfall. Focused routes under `/api/risk` include `/var`, `/expected-shortfall`, `/contributions`, `/rolling`, `/drawdown`, `/benchmark`, `/backtest`, `/sensitivity`, and `/covariance-comparison`. OpenAPI documents the request and response models.
+
+The engine supports native, daily, weekly, or monthly observations where the dataset permits them, 90% through 99% confidence levels including 97.5%, and configurable notional, horizon, and risk-free rate. Daily data require the historical cache. The bundled prices support a shorter monthly demonstration. See the [mathematical models](docs/MATHEMATICAL_MODELS.md), [Phase 3 implementation report](docs/MILESTONE_3_PHASE_3_REPORT.md), and [development checklist](docs/DEVELOPMENT_CHECKLIST.md).
+
 ## Research roadmap
 
 1. Add GMM and Markov-switching comparison models.
-2. Add portfolio optimization and risk decomposition.
-3. Add durable asynchronous experiments with locked test sets and block-bootstrap intervals.
-4. Add scenario sensitivity models, VaR backtests, and research exports.
+2. Add durable asynchronous experiments with locked test sets and block-bootstrap intervals.
+3. Add scenario sensitivity models and research exports.
 
