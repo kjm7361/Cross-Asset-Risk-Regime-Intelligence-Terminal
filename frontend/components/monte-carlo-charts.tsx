@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import {useReducedMotion} from "framer-motion";
 import ReactECharts from "echarts-for-react";
 import type {EChartsOption, SeriesOption} from "echarts";
 import {models, type Comparison, type DistributionKey, type Histogram, type SimulationResult} from "../lib/simulation";
@@ -22,9 +23,10 @@ const axis = (name: string, labels = axisLabel) => ({type: "value" as const, nam
   nameGap: 32, nameTextStyle: axisLabel, axisLabel: labels, splitLine, scale: true});
 
 function Chart({title, option, note}: {title: string; option: EChartsOption; note?: string}) {
+  const reduced=useReducedMotion();
   return <section className="panel" aria-label={title}>
     <div className="panelhead"><h2>{title}</h2></div>
-    <ReactECharts option={{...base, ...option}} style={{height: 300}} notMerge/>
+    <ReactECharts option={{...base, ...option, animation:!reduced, aria:{enabled:true,label:{description:note??title}}}} style={{height: 300}} notMerge/>
     {note && <p className="caption">{note}</p>}
   </section>;
 }

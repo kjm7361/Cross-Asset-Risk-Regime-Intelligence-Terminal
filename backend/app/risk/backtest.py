@@ -36,7 +36,8 @@ def coverage_tests(flags: list[bool], alpha: float, linked: list[bool] | None = 
 
 def backtest(returns: pd.DataFrame, weights: dict[str, float] | None, confidence: float,
              method: str, window: int, horizon: int, half_life: float = 60,
-             schedule: list[tuple[pd.Timestamp, dict[str, float]]] | None = None) -> dict:
+             schedule: list[tuple[pd.Timestamp, dict[str, float]]] | None = None,
+             forecast_from=None) -> dict:
     if window < 20 or horizon < 1 or window - horizon + 1 < (4 if method == "cornish_fisher" else 2):
         raise ValueError("estimation window is too short for the horizon or method")
     if schedule:
@@ -61,7 +62,8 @@ def backtest(returns: pd.DataFrame, weights: dict[str, float] | None, confidence
     linked = []
     cursor = 0
     held = weights
-    for origin in range(window, len(returns) - horizon + 1, horizon):
+    first_origin = max(window, int(returns.index.searchsorted(pd.Timestamp(forecast_from)))) if forecast_from else window
+    for origin in range(first_origin, len(returns) - horizon + 1, horizon):
         train_end = returns.index[origin - 1]
         while schedule and cursor < len(schedule) and schedule[cursor][0] <= train_end:
             held = schedule[cursor][1]

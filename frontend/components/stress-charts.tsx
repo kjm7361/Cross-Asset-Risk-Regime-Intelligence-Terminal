@@ -1,5 +1,6 @@
 "use client";
 
+import {useReducedMotion} from "framer-motion";
 import ReactECharts from "echarts-for-react";
 import type {EChartsOption} from "echarts";
 import type {Attribution, ComparisonResult, ComparisonRow, HistoricalResult, ReverseResult, SimulationPair} from "../lib/stress";
@@ -12,10 +13,11 @@ const grid = {left: 82, right: 18, top: 40, bottom: 55};
 const scale = {axisLabel: labels, splitLine: {lineStyle: {color: "#253147"}}};
 
 export function Plot({name, option}: {name: string; option: EChartsOption}) {
+  const reduced=useReducedMotion();
   return <section className="panel stress-plot" aria-label={name}><h3>{name}</h3>
     <ReactECharts notMerge style={{height: 285}} option={{
       color: ["#8b7cf6", "#35d0c4", "#ef6975"], tooltip: {trigger: "axis", backgroundColor: "#111a28",
-        textStyle: {color: "#e7edf7"}, borderColor: "#293349"}, animationDuration: 300, grid, ...option,
+        textStyle: {color: "#e7edf7"}, borderColor: "#293349"}, animationDuration: 300, grid, ...option, animation:!reduced, aria:{enabled:true,label:{description:name}},
     }}/>
   </section>;
 }

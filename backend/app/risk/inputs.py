@@ -19,6 +19,15 @@ def normalize_assets(assets: list[str]) -> list[str]:
     return normalized
 
 
+def prices_at(prices: pd.DataFrame, as_of) -> pd.DataFrame:
+    if as_of is None:
+        return prices
+    selected = prices.loc[:pd.Timestamp(as_of)]
+    if selected.empty:
+        raise ValueError("market data are unavailable on or before the valuation date")
+    return selected
+
+
 def prepare_returns(prices: pd.DataFrame, assets: set[str], requested: str) -> tuple[pd.DataFrame, str, int]:
     if missing := assets - set(prices):
         raise ValueError(f"unknown assets: {', '.join(sorted(missing))}")

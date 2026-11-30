@@ -7,7 +7,7 @@ from scipy.sparse import csr_matrix, eye, hstack, vstack
 from ..data_engine import dataset_version
 from ..risk.benchmark import benchmark_metrics
 from ..risk.covariance import decompose, estimate_covariance
-from ..risk.inputs import prepare_returns
+from ..risk.inputs import prepare_returns, prices_at
 from ..risk.performance import performance
 from ..risk.tail import empirical_tail, estimate_tail
 from .constraints import FeasibleSet, TOLERANCE, asset_class
@@ -29,6 +29,7 @@ def expected_asset_returns(returns, assets, config, annualization):
 
 class PortfolioOptimizer:
     def __init__(self, prices, source, request, *, calibrated=None, turnover_penalty=0.):
+        prices = prices_at(prices, request.as_of)
         self.request = request
         self.assets = request.assets
         self.probabilities = None

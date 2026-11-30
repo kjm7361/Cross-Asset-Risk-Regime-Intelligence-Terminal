@@ -16,6 +16,7 @@ Window = Annotated[int, Field(ge=20, le=5000)]
 class RiskSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     confidence: Confidence = .95
+    as_of: date | None = None
     horizon: int = Field(default=1, ge=1, le=252)
     return_frequency: Frequency = "native"
     covariance: Covariance = "sample"
@@ -65,6 +66,8 @@ class WeightDecision(BaseModel):
 class VaRBacktestRequest(RiskSettings):
     horizon: int = Field(default=1, ge=1, le=252)
     weights: Weights | None = None
+    calibration_assets: list[str] | None = Field(default=None, min_length=1, max_length=40)
+    forecast_from: date | None = None
     weight_history: list[WeightDecision] = Field(default_factory=list, max_length=5000)
     estimation_window: Window = 252
     method: TailMethod = "historical"
@@ -81,6 +84,12 @@ class VaRBacktestRequest(RiskSettings):
         dates = [decision.as_of for decision in self.weight_history]
         if dates != sorted(set(dates)):
             raise ValueError("weight_history dates must be unique and strictly increasing")
+        if self.calibration_assets is not None:
+            self.calibration_assets = normalize_assets(self.calibration_assets)
+            if self.weights is None or not set(self.weights) <= set(self.calibration_assets):
+                raise ValueError("calibration assets require fixed weights and must include all holdings")
+        if self.forecast_from and self.as_of and self.forecast_from >= self.as_of:
+            raise ValueError("forecast start must precede the valuation cutoff")
         if self.covariance != "sample":
             raise ValueError("backtests fit portfolio loss distributions directly and do not use asset covariance")
         return self

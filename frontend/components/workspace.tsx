@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import {RiskIntelligenceDashboard} from "./risk-dashboard-workspace";
 import {Sidebar} from "./sidebar";
 import {Dashboard} from "./dashboard";
 import {RegimePage} from "./regime-page";
@@ -27,13 +28,20 @@ export function Workspace() {
         }} onStress={snapshot => {
           setPortfolio(snapshot);
           setPage("stress");
+        }} onDashboard={snapshot => {
+          setPortfolio(snapshot);
+          setPage("risk-dashboard");
         }} onRegimeRisk={snapshot => {
           setPortfolio(snapshot);
           setPage("regime-risk");
         }}/> :
         page === "simulation" ? <MonteCarloLaboratory portfolio={portfolio}/> :
         page === "stress" ? <StressLaboratory snapshot={portfolio}/> :
-        page === "regime-risk" ? <RegimeRiskLaboratory portfolio={portfolio}/> : <DependenciesPage/>}
+        page === "regime-risk" ? <RegimeRiskLaboratory portfolio={portfolio}/> :
+        page === "risk-dashboard" ? <RiskIntelligenceDashboard snapshot={portfolio} onOpen={(target,snapshot)=>{
+          if(snapshot)setPortfolio(snapshot);
+          setPage(target);
+        }}/> : <DependenciesPage/>}
     </div>
   </div>;
 }

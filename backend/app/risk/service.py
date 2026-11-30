@@ -6,7 +6,7 @@ import pandas as pd
 from ..data_engine import dataset_version
 from .benchmark import benchmark_metrics
 from .covariance import decompose, estimate_covariance, validate_covariance
-from .inputs import prepare_returns, weighted_returns
+from .inputs import prepare_returns, prices_at, weighted_returns
 from .performance import drawdown, drawdown_path, performance, points, rolling_metrics
 from .tail import InsufficientTailData, estimate_tail
 
@@ -39,6 +39,7 @@ def envelope(meta):
 
 class PortfolioSnapshot:
     def __init__(self, prices, source, settings, volatility_multipliers=None):
+        prices = prices_at(prices, settings.as_of)
         self.prices, self.source, self.settings = prices, source, settings
         assets = settings.calibration_assets or list(settings.weights)
         self.weights = pd.Series(settings.weights).reindex(assets, fill_value=0.)

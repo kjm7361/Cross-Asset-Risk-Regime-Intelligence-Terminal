@@ -7,7 +7,7 @@ from ..config import settings
 from ..data_engine import load_prices
 from .backtest import backtest
 from .covariance import METHODS
-from .inputs import prepare_returns
+from .inputs import prepare_returns, prices_at
 from .schemas import (BacktestResponse, BenchmarkResponse, ContributionResponse, CovarianceComparison,
                       DrawdownResponse, PortfolioRequest, RollingResponse, SensitivityRequest,
                       SensitivityResponse, SummaryResponse, TailResponse, VaRBacktestRequest)
@@ -117,11 +117,16 @@ def risk_sensitivity(body: SensitivityRequest):
 def backtest_risk(body: VaRBacktestRequest):
     with validated():
         prices, source, _ = load_prices(settings.data_dir)
+        prices = prices_at(prices, body.as_of)
         schedule = [(pd.Timestamp(decision.as_of), decision.weights) for decision in body.weight_history]
         assets = set(body.weights or {}).union(*(weights for _, weights in schedule))
+        weights = body.weights
+        if body.calibration_assets:
+            assets = set(body.calibration_assets)
+            weights = {asset: body.weights.get(asset, 0.) for asset in body.calibration_assets}
         returns, frequency, annual = prepare_returns(prices, assets, body.return_frequency)
-        result = backtest(returns, body.weights, body.confidence, body.method, body.estimation_window,
-                          body.horizon, body.tail_half_life, schedule)
+        result = backtest(returns, weights, body.confidence, body.method, body.estimation_window,
+                          body.horizon, body.tail_half_life, schedule, body.forecast_from)
         series = result["series"]
         assumptions = {**TAIL_ASSUMPTIONS,
                        "forecasts": "Rolling training precedes the start close-to-close interval. Realized horizons do not overlap.",

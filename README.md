@@ -76,6 +76,14 @@ Open **Regime-Aware Risk** in the sidebar, or send exact weights from the Portfo
 
 The typed endpoints are under `/api/regime-risk`. They require the historical daily cache and a distinct training and estimation sample. See the [Phase 6 implementation report](docs/MILESTONE_3_PHASE_6_REPORT.md) and [mathematical models](docs/MATHEMATICAL_MODELS.md).
 
+## Risk Intelligence Dashboard
+
+Open **Risk Intelligence Dashboard** from the sidebar, or send the full-precision optimizer allocation from **Portfolio Laboratory → Open risk dashboard**. Configure the valuation cutoff, calibration assets, estimator, confidence, loss horizon and portfolio notional once. The history controls bound chart display and backtest scoring. Simulations and scenario runs start on demand.
+
+The historical charts report close-dated descriptive risk. VaR exception charts align each earlier forecast with the end of its subsequent realized horizon. The regime ribbon shows filtered state probabilities and the forecast chart shows predicted probabilities. The phase 6 conditional risk tables report one-day tails separately from the configurable executive loss horizon. Exports preserve the settings, calculations and provenance behind current results.
+
+See the [dashboard architecture](docs/ARCHITECTURE.md#risk-intelligence-dashboard) and the [Phase 7 implementation report](docs/MILESTONE_3_PHASE_7_REPORT.md). To show a build revision in research exports, supply the public Git hash via `NEXT_PUBLIC_GIT_COMMIT` when building the frontend.
+
 ## Research roadmap
 
 1. Add GMM and Markov-switching comparison models.
@@ -89,3 +97,17 @@ The roadmap is informed by the LLM-agent evaluation research with Professor Yuba
 - **Milestone 6 · Multi-Agent Research Architecture.** Server/orchestrator, specialist quantitative solver agents, critic and judge roles, structured tool calling, and execution tracking.
 - **Milestone 7 · Agent Evaluation and Benchmarking.** Single-agent versus multi-agent experiments, numerical accuracy, correction and constraint detection, runtime and token/cost recording, repeated trials, and ablation studies.
 - **Milestone 8 · Research Paper and Experimental Results.** Reproducible evidence, statistical significance analysis, and manuscript preparation.
+
+
+## Master roadmap
+
+| Milestone | Scope |
+| --- | --- |
+| 1 | Terminal foundation and historical data |
+| 2 | Market regime and cross-asset intelligence |
+| 3 | Portfolio construction, risk, simulation, stress, regime integration, dashboard and mathematical validation |
+| 4 | Comparative out-of-sample and walk-forward portfolio research |
+| 5 | Advanced models and regime-adaptive UI redesign |
+| 6 | Proposed multi-agent research architecture |
+| 7 | Proposed agent evaluation and benchmarking |
+| 8 | Proposed research paper and experimental results |

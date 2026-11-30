@@ -40,7 +40,17 @@
   - [x] Verify constraints, turnover, cost, stability rules, and full-precision allocation handoff.
   - [x] Verify Markov-switching and conditional stress on historical ETFs and synthetic reference cases.
   - [x] Pass all regression and leakage tests, strict TypeScript, production build, and browser workflows.
-- [ ] Phase 7 · Risk Intelligence Dashboard
+- [x] Phase 7 · Risk Intelligence Dashboard
+  - [x] Connect the optimizer, unconditional and conditional risk, Monte Carlo, stress and cross-asset engines through one configuration.
+  - [x] Verify exact weight handoff, chronological chart and forecast alignment, API response fidelity, and numerical units.
+  - [x] Verify browser workflows, stale/error handling, keyboard focus, tablet layout and reproducible exports.
+  - [x] Pass backend regression and dashboard tests, frontend state tests, strict TypeScript and a production build.
+- [ ] Phase 8 · Mathematical Validation
+
+## Forward roadmap
+
+- [ ] Milestone 4 · Comparative Out-of-Sample Research
+- [ ] Milestone 5 · Advanced Models and UI/UX Redesign
 
 ## Proposed research milestones
 
@@ -48,4 +58,4 @@
 - [ ] Milestone 7 · Agent Evaluation and Benchmarking
 - [ ] Milestone 8 · Research Paper and Experimental Results
 
-[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md) · [Phase 6 report](MILESTONE_3_PHASE_6_REPORT.md)
+[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md) · [Phase 6 report](MILESTONE_3_PHASE_6_REPORT.md) · [Phase 7 report](MILESTONE_3_PHASE_7_REPORT.md)

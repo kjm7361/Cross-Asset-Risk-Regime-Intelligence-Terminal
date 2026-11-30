@@ -64,6 +64,7 @@ class ExpectedReturns(BaseModel):
 class OptimizationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     assets: list[str] = Field(min_length=1, max_length=40)
+    as_of: date | None = None
     method: Method = "minimum_variance"
     estimation_window: Window = 60
     return_frequency: Frequency = "native"

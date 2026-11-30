@@ -9,10 +9,11 @@ import {getPortfolioRisk, type CovarianceEstimator, type PortfolioRiskInput, typ
 const percent = (value: number | null) => value === null ? "Unavailable" : `${(100 * value).toFixed(2)}%`;
 const ratio = (value: number | null) => value === null ? "Unavailable" : value.toFixed(2);
 
-export function PortfolioLaboratory({onSimulate, onStress, onRegimeRisk}: {
+export function PortfolioLaboratory({onSimulate, onStress, onRegimeRisk, onDashboard}: {
   onSimulate?: (portfolio: PortfolioSnapshot) => void;
   onStress?: (portfolio: PortfolioSnapshot) => void;
   onRegimeRisk?: (portfolio: PortfolioSnapshot) => void;
+  onDashboard?: (portfolio: PortfolioSnapshot) => void;
 }) {
   const [allocations, setAllocations] = useState("SPY 60\nIEF 40");
   const [window, setWindow] = useState("60");
@@ -84,7 +85,7 @@ export function PortfolioLaboratory({onSimulate, onStress, onRegimeRisk}: {
     <PortfolioOptimizer assumptions={assumptions} previousWeights={manualWeights} active={optimize}
       onActivate={() => setOptimize(true)} onWeights={setOptimizedAllocation}/>
     {input && <div className="simulation-actions">
-      {[[onSimulate, "Simulate allocation"], [onStress, "Stress test allocation"], [onRegimeRisk, "Regime risk allocation"]].map(([callback, label]) =>
+      {[[onSimulate, "Simulate allocation"], [onStress, "Stress test allocation"], [onRegimeRisk, "Regime risk allocation"], [onDashboard, "Open risk dashboard"]].map(([callback, label]) =>
         typeof callback === "function" && <button key={String(label)} type="button" className="portfolio-optimize" onClick={() =>
           callback({weights: input.weights, confidence: input.confidence, covariance, estimation_window: input.estimation_window,
             expected_returns: optimize ? optimizedAllocation?.expected_returns : undefined,
