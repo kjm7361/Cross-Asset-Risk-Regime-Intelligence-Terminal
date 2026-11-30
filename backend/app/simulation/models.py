@@ -2,13 +2,14 @@
 import numpy as np
 
 
-def covariance_factor(covariance):
+def covariance_factor(covariance, *, symmetric=False):
     eigenvalues, vectors = np.linalg.eigh(covariance)
     scale = max(float(np.linalg.norm(covariance, ord=np.inf)), np.finfo(float).tiny)
     tolerance = 64 * len(covariance) * np.finfo(float).eps * scale
     if eigenvalues[0] < -tolerance:
         raise ValueError("simulation covariance is not positive semidefinite")
-    return vectors * np.sqrt(eigenvalues.clip(min=0))
+    factor = vectors * np.sqrt(eigenvalues.clip(min=0))
+    return factor @ vectors.T if symmetric else factor
 
 
 def gaussian(rng, size, horizon, mean, factor):

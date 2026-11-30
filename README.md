@@ -64,9 +64,22 @@ The simulator requires at least 20 complete daily return observations from the h
 
 The validated POST routes under `/api/simulation` are `/run`, `/compare`, `/distributions`, `/paths`, and `/convergence`. Results contain bounded summaries, seed, calibration details, and execution time. See the [mathematical models](docs/MATHEMATICAL_MODELS.md) and [Phase 4 report](docs/MILESTONE_3_PHASE_4_REPORT.md).
 
+## Stress Testing Laboratory
+
+Open **Stress Testing** or select **Stress test allocation** from the Portfolio Laboratory. The four workspaces cover historical replays, direct and factor shocks, cross-portfolio scenario comparisons, and reverse stress. The builder also compares analytical covariance risk and paired conditional Monte Carlo simulations. Historical replays require a daily price cache with enough coverage for the selected holdings. Curve and credit factor models require the FRED cache.
+
+Temporary comparison drafts live in the active page. Explicit saves persist in the API server's local scenario database under its existing data directory. Download CSV for summary metrics or JSON for the full results and inputs. See the [Phase 5 report](docs/MILESTONE_3_PHASE_5_REPORT.md) and [mathematical models](docs/MATHEMATICAL_MODELS.md).
+
 ## Research roadmap
 
 1. Add GMM and Markov-switching comparison models.
 2. Add durable asynchronous experiments with locked test sets and block-bootstrap intervals.
 3. Add scenario sensitivity models and research exports.
 
+### Proposed research milestones
+
+The roadmap is informed by the LLM-agent evaluation research with Professor Yubai Yuan. The quantitative endpoints remain deterministic and independent of agent frameworks. Regime-aware risk integration is a separate future terminal phase.
+
+- **Milestone 6 · Multi-Agent Research Architecture.** Server/orchestrator, specialist quantitative solver agents, critic and judge roles, structured tool calling, and execution tracking.
+- **Milestone 7 · Agent Evaluation and Benchmarking.** Single-agent versus multi-agent experiments, numerical accuracy, correction and constraint detection, runtime and token/cost recording, repeated trials, and ablation studies.
+- **Milestone 8 · Research Paper and Experimental Results.** Reproducible evidence, statistical significance analysis, and manuscript preparation.

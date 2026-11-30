@@ -42,6 +42,11 @@ def empirical_tail(losses: np.ndarray, weights: np.ndarray, alpha: float) -> tup
     return float(losses[threshold]), float(losses @ mass / alpha)
 
 
+def gaussian_loss(mean: float, volatility: float, confidence: float) -> tuple[float, float]:
+    z = norm.ppf(confidence)
+    return float(mean + volatility*z), float(mean + volatility*norm.pdf(z)/(1-confidence))
+
+
 def estimate_tail(returns: pd.Series, confidence: float, horizon: int, method: str,
                   half_life: float = 60, notional: float = 1) -> dict:
     if confidence not in CONFIDENCES or method not in METHODS:
@@ -74,7 +79,7 @@ def estimate_tail(returns: pd.Series, confidence: float, horizon: int, method: s
         volatility = float(losses.std(ddof=1)) if np.ptp(losses) else 0.0
         z = norm.ppf(confidence)
         if method == "gaussian":
-            es = mean + volatility * norm.pdf(z) / alpha
+            _, es = gaussian_loss(mean, volatility, confidence)
         elif volatility:
             s, k = skew(losses, bias=False), kurtosis(losses, fisher=True, bias=False)
             correction = s / 6 * (z**2 - 1) + k / 24 * (z**3 - 3*z) - s**2 / 36 * (2*z**3 - 5*z)

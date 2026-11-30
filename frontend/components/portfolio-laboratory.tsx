@@ -9,7 +9,10 @@ import {getPortfolioRisk, type CovarianceEstimator, type PortfolioRiskInput, typ
 const percent = (value: number | null) => value === null ? "Unavailable" : `${(100 * value).toFixed(2)}%`;
 const ratio = (value: number | null) => value === null ? "Unavailable" : value.toFixed(2);
 
-export function PortfolioLaboratory({onSimulate}: {onSimulate?: (portfolio: PortfolioSnapshot) => void}) {
+export function PortfolioLaboratory({onSimulate, onStress}: {
+  onSimulate?: (portfolio: PortfolioSnapshot) => void;
+  onStress?: (portfolio: PortfolioSnapshot) => void;
+}) {
   const [allocations, setAllocations] = useState("SPY 60\nIEF 40");
   const [window, setWindow] = useState("60");
   const [covariance, setCovariance] = useState<CovarianceEstimator>("sample");
@@ -79,10 +82,13 @@ export function PortfolioLaboratory({onSimulate}: {onSimulate?: (portfolio: Port
     </section>
     <PortfolioOptimizer assumptions={assumptions} previousWeights={manualWeights} active={optimize}
       onActivate={() => setOptimize(true)} onWeights={setOptimizedAllocation}/>
-    {input && onSimulate && <button type="button" className="portfolio-optimize" onClick={() =>
-      onSimulate({weights: input.weights, confidence: input.confidence, covariance, estimation_window: input.estimation_window,
-        expected_returns: optimize ? optimizedAllocation?.expected_returns : undefined,
-        method: optimize ? optimizedAllocation?.method : undefined})}>Simulate allocation</button>}
+    {input && <div className="simulation-actions">
+      {[[onSimulate, "Simulate allocation"], [onStress, "Stress test allocation"]].map(([callback, label]) =>
+        typeof callback === "function" && <button key={String(label)} type="button" className="portfolio-optimize" onClick={() =>
+          callback({weights: input.weights, confidence: input.confidence, covariance, estimation_window: input.estimation_window,
+            expected_returns: optimize ? optimizedAllocation?.expected_returns : undefined,
+            method: optimize ? optimizedAllocation?.method : undefined})}>{String(label)}</button>)}
+    </div>}
     {optimize && <button type="button" className="portfolio-optimize" onClick={() => setOptimize(false)}>Use manual allocations</button>}
     {!optimize && !manualWeights && <p role="status">Enter unique tickers with nonnegative allocations totaling 100%.</p>}
     {!validWindow && <p role="status">Enter an estimation window from 20 to 5,000 periods.</p>}

@@ -136,6 +136,49 @@ Monte Carlo sampling intervals condition on the dataset, weights and fitted para
 
 Terminal analytics and drawdowns use every simulated path. The daily fan uses all paths up to 8,192 and a uniform seeded subset above that count. Only eight randomly selected paths accompany the fan. Separate seeded streams control return innovations, Student-t scale, and display sampling. Identical inputs and software produce reproducible numerical outputs apart from timing. Limits cap the horizon at 252 trading days, runs at 100,000 paths, assets at 40, and each model at 500 million asset-day draws. Intermediate asset output is processed in batches. These outputs describe simulated scenarios under chosen assumptions.
 
+## Stress testing
+
+### Historical replay and coverage
+
+A historical stress window starts at the last observed close on or before its specified start and ends at the last observed close on or before its end. Both must be within seven calendar days of the specified endpoint. Each selected asset and the optional benchmark require a complete series on the source trading calendar. At least three consecutive daily return rows are required. Explicit missing quotes are never filled. An observation absent from the entire source cannot be distinguished from a market holiday. Custom windows are limited to five years.
+
+| Scenario | Start | End |
+| --- | --- | --- |
+| 2008 Global Financial Crisis | 2008-09-12 | 2009-03-09 |
+| 2011 European Sovereign Debt Crisis | 2011-07-01 | 2011-10-03 |
+| 2013 Taper Tantrum | 2013-05-21 | 2013-09-05 |
+| 2015–2016 China and commodity turbulence | 2015-06-12 | 2016-02-11 |
+| February 2018 volatility shock | 2018-02-01 | 2018-02-09 |
+| March 2020 COVID-19 market crisis | 2020-02-28 | 2020-03-31 |
+| 2022 inflation and interest-rate shock | 2021-12-31 | 2022-12-30 |
+| March 2023 banking sector turbulence | 2023-03-08 | 2023-03-31 |
+
+These fixed windows are research definitions. If the allocation is optimized within the request, the optimizer sees data only through the starting close or an earlier cutoff. The starting market regime uses the existing descriptive SPY regime baseline on the preceding history. Supplied weights are treated as hypothetical holdings at the start. Fees and execution constraints are omitted.
+
+The Phase 4 compounding functions generate portfolio wealth. Asset `i` contributes `Σ_t H_(i,t−1) r_(i,t)` in money, where `H` is the opening marked value. Buy-and-hold lets marked values drift. Periodic rebalancing sets next-period marked values to target weights at interval-closing wealth. Rebalancing transfers no wealth in this model, so contributions sum to terminal P&L. Benchmark comparison uses the same closes. Return differences are arithmetic. Volatility uses daily sample variance scaled by 252, drawdown includes initial wealth, and recovery requires regaining the prior peak during the scenario.
+
+### Deterministic and factor shocks
+
+A direct shock is a decimal change in an ETF price. For fixed starting weights, return equals `Σ_i w_i s_i` and contribution equals `notional × w_i s_i`. The presets are illustrative instructions in `backend/app/stress/shocks.py`. Multiple preset inputs add within each shock dimension. Direct and factor overrides replace earlier values for the specified ticker or factor, while the user yield change adds to the preset yield change. Overlapping direct and modeled shocks require explicit consent to add their effects on the same simple-return scale. Asset returns at or below −100% are rejected.
+
+Factor regressions fit `r_i=α_i+β_iᵀf+ε_i` on aligned daily rows from the trailing window. OLS uses least squares and rejects deficient designs. Ridge standardizes columns, penalizes the slope norm by the configured positive multiplier, leaves the intercept unpenalized, and converts coefficients back to original units. It reports rank, condition number, `1−RSS/TSS`, and residual standard deviation annualized by `√252`. Constant factor inputs and samples under 30 complete rows are rejected. The stress return is `β_iᵀ Δf` with no intercept, and factor contribution is `Σ_i w_i β_ij Δf_j` for factor `j`.
+
+Market proxies are SPY, UUP, and DBC adjusted-close returns. The volatility factor is the relative daily change in trailing 20-session SPY realized volatility. Curve and credit factors use daily changes of the 10Y–2Y Treasury slope and the high-yield OAS, respectively. Input source rates are in percentage points, so the code multiplies changes by 100 to obtain basis points and lags them one trading row for availability. The current FRED cache contains latest available marks and can contain carried rates. It has no archived vintages or exact release timestamps. Macro factors are unavailable without a corresponding cache or sufficient variation and coverage. [FRED Treasury curve series](https://fred.stlouisfed.org/series/T10Y2Y) · [FRED high-yield spread series](https://fred.stlouisfed.org/series/BAMLH0A0HYM2)
+
+A separate parallel Treasury shock uses `ΔP/P≈−D_mod Δy`, where `Δy = bp/10,000`. Illustrative preset modified durations in years are SHY 2, IEF 7.5, and TLT 16, with explicit overrides allowed. This is a first-order estimate without convexity, carry, or changing duration. Basis points are never treated as ETF returns. Curve and credit shocks require fitted exposures from the macro data.
+
+### Dependence and simulated stress
+
+Let periodic covariance be `Σ = D R D`, with diagonal volatilities `D`. A stress replaces `R` with `(1−λ)R+λR_target` and rescales `D` by overall and asset-specific positive factors. Targets are a perfectly correlated equity block with independent non-equity assets, the all-ones matrix, or the baseline correlation conjugated by a diagonal sign flip on fixed-income assets. The sign flip reverses bond correlations to non-bonds at full strength. All targets and the mixture are positive semidefinite. Diagonal congruence preserves PSD. The existing covariance path detects numerical instability and records roundoff correction.
+
+Baseline and stressed daily Gaussian VaR and ES use the same confidence, weight vector, and Phase 3 analytical formulas. For daily expected return `μ` and volatility `σ`, VaR is `−μ + σ Φ⁻¹(c)`. Changes in daily drift are explicit. Covariance-only changes have no immediate deterministic P&L. Conditional simulations reuse Phase 4 with symmetric PSD square roots, a common seed and random streams. Resampling historical vectors cannot implement the requested covariance intervention, so stressed simulation uses Gaussian or covariance-matched Student-t.
+
+### Reverse stress and reproducibility
+
+Reverse stress solves `−Σ_i w_i β_i x = target` for one selected shock direction and bounded range. Asset shocks use a unit exposure and yield shocks use the specified duration slope. Brent's bracketed solver reports the iteration count and a sensitivity grid. Unreachable thresholds are explicit. There is at most one solution for a nonzero loading with these linear assumptions. A zero loading cannot reach a positive target, and alternate shock directions can yield different solutions. The result is an implied scenario under specified bounds.
+
+Every quantitative result includes input configuration and market data provenance. Cutoffs slice prices before model fitting and macro features use only earlier marks. Dataset identifiers can change when providers revise historical files. The server-local saved comparison snapshot includes request configuration, computed weights, dataset identifiers, and timestamp. Re-executing after a market cache refresh can change estimates. CSV provides comparable summary metrics and JSON provides nested diagnostics and attribution.
+
 ## Regime baseline
 
 The baseline compares rolling annualized equal-weight market volatility with its expanding historical median, then separates positive and negative contemporaneous market returns. It is deterministic, interpretable, and intentionally weaker than the proposed latent-state models. It must not be read as causal or predictive.

@@ -28,7 +28,19 @@
   - [x] Verify path, tail, uncertainty, convergence, and distribution comparison calculations.
   - [x] Pass all previous tests, 38 new Monte Carlo tests, strict TypeScript, production build, and browser checks.
   - [x] Verify all five routes on historical ETF data and document runtime and limitations.
-- [ ] Phase 5 · Stress Testing
+- [x] Phase 5 · Stress Testing Laboratory
+  - [x] Verify historical coverage, replay attribution, regimes, and benchmark diagnostics.
+  - [x] Validate direct and factor shocks, basis-point units, PSD covariance changes, and reverse scenarios.
+  - [x] Reuse portfolio optimization, Phase 3 analytics, and seeded Phase 4 simulation.
+  - [x] Verify comparison, durable configurations, exports, all regression tests, and browser workflows.
+  - [x] Document limitations, benchmark results, and proposed future milestones.
+- [ ] Phase 6 · Regime-Aware Risk Integration
 - [ ] Phase 7 · Risk Intelligence Dashboard
 
-[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md)
+## Proposed research milestones
+
+- [ ] Milestone 6 · Multi-Agent Research Architecture
+- [ ] Milestone 7 · Agent Evaluation and Benchmarking
+- [ ] Milestone 8 · Research Paper and Experimental Results
+
+[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md)
