@@ -89,8 +89,22 @@ try {
   const risk=await response("/api/risk",riskInput);
   assert.equal(await evaluate(metric("Historical VaR")),`${(risk.metrics.historical_var*100).toFixed(2)}%`);
   await until(chart("Predicted regime probabilities"));
+  const regime=await response("/api/regime-risk/transitions",latest("/api/regime-risk/transitions"));
+  const ribbon=await evaluate(`[...document.querySelectorAll('[aria-label="Filtered market regime ribbon"] li')].map(row=>row.textContent)`);
+  assert.equal(ribbon.length,regime.states.length);
+  for(const [i,state] of regime.states.entries()) {
+    assert.ok(ribbon[i].includes(`${state.id} · ${state.label}`));
+    assert.ok(ribbon[i].includes(`Filtered ${(100*regime.filtered[i]).toFixed(2)}%`));
+    assert.ok(ribbon[i].includes(`next step ${(100*regime.predicted[i]).toFixed(2)}%`));
+  }
+  assert.ok(ribbon[regime.current_state].includes("most probable"));
   await evaluate('document.querySelector(".risk-method summary").click()');
   assert.equal(await evaluate('document.querySelector(".risk-method").open'),true);
+  const method=await evaluate('document.querySelector(".risk-method-body").innerText');
+  assert.ok(method.includes(risk.metadata.estimation_start));
+  assert.ok(method.includes(risk.metadata.estimation_end));
+  assert.ok(method.includes(`${risk.metadata.observations} usable observations`));
+  assert.ok(method.includes(`${riskInput.horizon} return periods`));
   await evaluate('document.querySelector(".risk-method summary").click()');
   await click("Exposures");
   await until(chart("Allocation treemap"));
@@ -137,6 +151,12 @@ try {
   await until(includes("Predictive mixture"));
   await click("Run switching risk comparison");
   await until(chart("Baseline and switching loss distributions"));
+  const pair=await response("/api/regime-risk/simulate",latest("/api/regime-risk/simulate"));
+  const displayed=await evaluate(`[...document.querySelectorAll('[aria-label="Unconditional and Markov-switching risk"] tbody tr')].map(row=>[...row.cells].map(cell=>cell.textContent))`);
+  for(const [i,model] of [pair.baseline,pair.switching].entries()) {
+    assert.equal(displayed[i][1],`${(100*model.metrics.var.estimate).toFixed(2)}%`);
+    assert.equal(displayed[i][2],`${(100*model.metrics.expected_shortfall.estimate).toFixed(2)}%`);
+  }
   await click("Reproducibility");
   await click("Download JSON");
   await click("Download CSV");
@@ -149,6 +169,12 @@ try {
   assert.ok(exported.panels.stress.result.rows.length>=1);
   assert.ok(!exported.panels.simulation);
   assert.ok(exported.panels.switching.result.switching.metrics.var.estimate>0);
+  assert.equal(exported.schema,"risk-dashboard-v1");
+  assert.equal(exported.panels.transitions.result.metadata.model_version,regime.metadata.model_version);
+  assert.equal(exported.panels.switching.result.metadata.dataset_id,risk.metadata.dataset_id);
+  assert.deepEqual(exported.panels.switching.request.weights,optimization.weights);
+  assert.ok(exported.panels.switching.received_at);
+  assert.ok(Array.isArray(exported.panels.switching.result.metadata.warnings));
   assert.match(await readFile(join(directory,"risk-dashboard.csv"),"utf8"),/"configuration.notional",2000000/);
   await send("Emulation.setDeviceMetricsOverride",{width:820,height:900,deviceScaleFactor:1,mobile:false});
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
@@ -164,6 +190,16 @@ try {
   await until(includes("Retry executive risk summary"));
   await setField("As-of date","input","");
   await until(`${metric("Portfolio notional")}==="2,000,000"`);
+  await setField("Portfolio source","select","manual");
+  await setField("Manual weights (%)","textarea","SPY 99\nIEF 1");
+  await setField("Estimation window","input","252");
+  await setField("As-of date","input","2020-02-20");
+  await click("Exposures");
+  const contributions=`document.querySelector('[aria-label="Signed asset risk contributions"] tbody tr:last-child')`;
+  await until(`${contributions}?.cells[5]?.textContent.startsWith("-")`);
+  const hedged=await response("/api/risk",latest("/api/risk"));
+  assert.ok(hedged.risk_contributions.IEF.percent<0);
+  assert.equal(await evaluate(`${contributions}.cells[5].textContent`),`${(100*hedged.risk_contributions.IEF.percent).toFixed(2)}%`);
   await click("Stress scenarios");
   await click("Open Stress Testing Laboratory");
   await until(includes("Historical replay"));

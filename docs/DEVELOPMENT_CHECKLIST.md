@@ -45,6 +45,7 @@
   - [x] Verify exact weight handoff, chronological chart and forecast alignment, API response fidelity, and numerical units.
   - [x] Verify browser workflows, stale/error handling, keyboard focus, tablet layout and reproducible exports.
   - [x] Pass backend regression and dashboard tests, frontend state tests, strict TypeScript and a production build.
+  - [x] Final acceptance review covers the regime ribbon, asset and class allocations, signed contributions, matched simulation results, methodology metadata, and the research export contract.
 - [ ] Phase 8 · Mathematical Validation
 
 ## Forward roadmap

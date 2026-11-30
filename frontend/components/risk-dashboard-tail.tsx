@@ -108,7 +108,7 @@ export function RegimeSimulationComparison({data}: {data:SwitchingResult}) {
   return <>
     <p>Decision close {data.metadata.decision_timestamp} · {data.switching.metadata.horizon} trading days · seed {data.switching.metadata.seed}.
       Both runs use the same portfolio, rebalancing schedule, and simulation count. The unconditional comparator uses its own sample covariance fit.</p>
-    <div className="risk-table-scroll"><table className="portfolio-bounds"><thead><tr><th>Distribution</th><th>VaR</th><th>ES</th>
+    <div className="risk-table-scroll"><table className="portfolio-bounds" aria-label="Unconditional and Markov-switching risk"><thead><tr><th>Distribution</th><th>VaR</th><th>ES</th>
       <th>Loss probability</th><th>Median terminal value</th></tr></thead><tbody>{models.map(([name,model])=><tr key={name}><th>{name}</th>
         <td>{pct(model.metrics.var.estimate)}</td><td>{pct(model.metrics.expected_shortfall.estimate)}</td>
         <td>{pct(model.metrics.loss_probability.estimate)}</td><td>{num(model.metrics.median_terminal_value)}</td></tr>)}</tbody></table></div>

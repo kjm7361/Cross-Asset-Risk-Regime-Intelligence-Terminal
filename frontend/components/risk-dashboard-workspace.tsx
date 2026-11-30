@@ -272,7 +272,9 @@ export function RiskIntelligenceDashboard({snapshot,onOpen}: {
           meta:switching.data?.metadata,definition:"State-dependent daily return draws with transition probabilities from the fitted HMM.",
           assumptions:"Both Phase 6 runs share seed, notional, horizon and weights. The Phase 6 sample comparator is separate from the configurable Phase 4 fit.",
           limits:"Differences describe this conditional model. Fitted probabilities and covariance can change in a later sample.",
-          covariance:config.regimeEstimator,confidence:pct(config.confidence),horizon:`${config.horizon} trading days`,
+          covariance:`Baseline: sample; state draws: ${config.regimeEstimator}`,
+          sample:switching.data?`${switching.data.baseline.metadata.observations} baseline observations; ${num(switching.data.switching.metadata.simulations,0)} paths per model`:undefined,
+          confidence:pct(config.confidence),horizon:`${config.horizon} trading days`,
         }}>{data=><RegimeSimulationComparison data={data}/>}</Panel>
     </>}
     {group==="Stress scenarios"&&<>
@@ -339,7 +341,9 @@ export function RiskIntelligenceDashboard({snapshot,onOpen}: {
         controls={runButton(switching,"Run switching risk comparison")} method={{
           meta:switching.data?.metadata,definition:"Paired independent and state-switching portfolio path distributions.",
           assumptions:"Identical simulation settings and portfolio, with a time-homogeneous fitted transition matrix.",
-          limits:"Statistical and model uncertainty remain.",confidence:pct(config.confidence),horizon:`${config.horizon} trading days`,
+          limits:"Statistical and model uncertainty remain.",covariance:`Baseline: sample; state draws: ${config.regimeEstimator}`,
+          sample:switching.data?`${switching.data.baseline.metadata.observations} baseline observations; ${num(switching.data.switching.metadata.simulations,0)} paths per model`:undefined,
+          confidence:pct(config.confidence),horizon:`${config.horizon} trading days`,
         }}>{data=><RegimeSimulationComparison data={data}/>}</Panel>
     </>}
     {group==="Cross-asset"&&<>

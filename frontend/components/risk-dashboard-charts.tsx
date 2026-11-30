@@ -19,7 +19,7 @@ const numberTimes100=(value:number|null)=>value===null?null:100*value;
 
 export function RegimeRibbon({data}: {data:TransitionResult}) {
   const {states,filtered,predicted,current_state}=data;
-  return <div className="risk-ribbon" aria-label="Filtered market regime ribbon">
+  return <div className="risk-ribbon" role="group" aria-label="Filtered market regime ribbon">
     <div className="risk-ribbon-track" aria-hidden="true">{states.map((state,i)=><span key={state.id}
       style={{background:regimeColor(state.label),width:`${100*filtered[i]}%`}}/>)}</div>
     <ul>{states.map((state,i)=><li key={state.id}><i style={{background:regimeColor(state.label)}} aria-hidden="true"/>
@@ -153,7 +153,7 @@ export function ExposureCharts({risk,history,assets}: {risk:Summary;history?:His
       <tbody>{groups.map(name=><tr key={name}><th scope="row">{name}</th><td>{pct(classWeights[name])}</td>
         <td>{pct(risk.decomposition.asset_classes[name])}</td><td>{pct(risk.decomposition.asset_class_percent[name])}</td></tr>)}</tbody>
     </table></div>
-    <div className="risk-table-scroll"><table className="portfolio-bounds"><thead><tr><th scope="col">Asset</th><th>Class</th><th>Weight</th>
+    <div className="risk-table-scroll"><table className="portfolio-bounds" aria-label="Signed asset risk contributions"><thead><tr><th scope="col">Asset</th><th>Class</th><th>Weight</th>
       <th>Marginal</th><th>Component</th><th>Share of risk</th></tr></thead><tbody>{rows.map(([asset,row])=><tr key={asset}>
         <th scope="row">{asset}</th><td>{group(asset)}</td><td>{pct(row.weight)}</td><td>{pct(row.marginal)}</td>
         <td>{pct(row.component)}</td><td>{pct(row.percent)}</td></tr>)}</tbody></table></div>

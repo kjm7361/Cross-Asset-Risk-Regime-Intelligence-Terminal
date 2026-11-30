@@ -7,7 +7,6 @@ import {useReducedMotion} from "framer-motion";
 import type {EChartsOption} from "echarts";
 import type {DashboardPanel} from "../lib/use-dashboard-panel";
 import type {RiskMetadata} from "../lib/dashboard-api";
-import type {RegimeMetadata} from "../lib/regime-risk";
 
 export const pct=(value:number | null | undefined)=>value==null?"Unavailable":`${(100*value).toFixed(2)}%`;
 export const num=(value:number | null | undefined,digits=2)=>value==null?"Unavailable":value.toLocaleString("en-US",{maximumFractionDigits:digits});
@@ -15,11 +14,12 @@ export const decimal=(value:number | null | undefined)=>value==null?"Unavailable
 
 interface MethodSpec {
   definition:string;assumptions:string;limits:string;formula?:string;
-  meta?:Partial<RiskMetadata> | Partial<RegimeMetadata>;
+  meta?:{decision_timestamp?:string} & Partial<Pick<RiskMetadata,"estimation_start"|"estimation_end"|"return_frequency"|"confidence"|
+    "horizon_observations"|"covariance_estimator"|"observations">>;
   sample?:string;frequency?:string;confidence?:string;horizon?:string;covariance?:string;
 }
 export function Methodology({spec}: {spec:MethodSpec}) {
-  const meta=spec.meta as Partial<Omit<RiskMetadata, "assumptions">> | undefined;
+  const {meta}=spec;
   return <details className="risk-method">
     <summary><Info size={13} aria-hidden="true"/> Methodology</summary>
     <div className="risk-method-body">
