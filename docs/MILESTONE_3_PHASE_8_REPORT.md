@@ -37,3 +37,9 @@ Chronology tests mutate future observations and compare previously dated HMM pro
 - The five frontend tests, strict TypeScript check and Next.js production build passed.
 - Production Chrome passed the optimizer handoff, live summary values, filtered and predicted probabilities, signed exposure, historical VaR backtest, simulation and switching comparison, stress workflows, error and stale handling, keyboard and tablet checks, and numerical JSON/CSV export. The checked five-day 95% historical VaR was 1.40652763% and seeded Gaussian Monte Carlo VaR was 1.45870409%.
 - The final source review identified no unresolved critical or high code findings within the available-data scope. Original vendor vintages and release timestamps are unresolved research limitations. Phase 9 was not started.
+
+## Final acceptance review
+
+All 21 families in the validation matrix were checked for implementation, references, test evidence and limitations. Invariants are tested with deterministic parameter sweeps and metamorphic comparisons, including Euler reconciliation, finite-difference sensitivities, asset permutation, future-data mutation and fixed-seed reproducibility. This uses pytest without adding a Hypothesis dependency.
+
+The seven independent numerical fixtures passed. Four public machine-readable critique cases now supplement them, with a separate contract test. The final backend suite passed all 210 cases, including the original 209. All five frontend tests, strict TypeScript, the production build and the Chrome integration workflow passed. No critical or high code findings remain open within the observed-cache scope. Vendor vintage and exact release-time availability remain unverified. Phase 9 remains pending.

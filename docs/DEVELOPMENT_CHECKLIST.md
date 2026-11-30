@@ -49,8 +49,9 @@
 - [x] Phase 8 · Mathematical Validation
   - [x] Inventory 21 model families, classify findings, and correct critical and high code findings.
   - [x] Verify quantitative references, chronological invariance, and selected-universe covariance parity.
-  - [x] Pass 209 backend cases, five frontend cases, strict TypeScript, production build, and Chrome integration.
+  - [x] Pass 210 backend cases, five frontend cases, strict TypeScript, production build, and Chrome integration.
   - [x] Document reproducible benchmarks, remaining data-vintage limitations, and held-out evaluation handling.
+  - [x] Complete final acceptance review of all 21 families and validate seven numerical references plus four public critique fixtures.
 
 ## Forward roadmap
 

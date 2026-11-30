@@ -282,3 +282,27 @@ def test_legacy_hmm_validation_score_is_conditional_and_absorbing_duration_unbou
     assert output["candidates"][0]["validation_log_likelihood"] == pytest.approx(reference)
     assert output["expected_durations"] == [None,None]
     assert output["state_statistics"][1]["volatility"] is None
+
+
+def test_public_benchmark_contract_separates_reference_and_critique_cases():
+    from math import sqrt
+
+    data = json.loads((Path(__file__).parent / "benchmarks/quantitative_reference.json").read_text())
+    assert data["partition"] == "public_development"
+    assert {"fixture_id", "method"} <= set(data["required_provenance"])
+    critiques = {case["id"]:case for case in data["methodology_fixtures"]}
+    ids = [case["id"] for case in data["fixtures"]] + list(critiques)
+    assert len(ids) == len(set(ids))
+    assert {case["expected"]["error_code"] for case in critiques.values()} == {
+        "incorrect_annualization", "future_information", "budget_constraint", "unsupported_causal_inference",
+    }
+    for case in critiques.values():
+        assert case["expected"]["accepted"] is False
+        assert case["derivation"] and case["assumptions"] and case["atol"] >= 0
+    case = critiques["ERR-ANNUALIZATION"]
+    assert case["expected"]["annualized_volatility"] == pytest.approx(
+        case["inputs"]["daily_volatility"] * sqrt(case["inputs"]["periods_per_year"]), abs=case["atol"])
+    case = critiques["ERR-WEIGHTS"]
+    assert sum(case["candidate"]["weights"]) == pytest.approx(case["expected"]["weight_sum"], abs=case["atol"])
+    case = critiques["ERR-CUTOFF"]
+    assert pd.Timestamp(case["candidate"]["last_fit_observation"]) > pd.Timestamp(case["inputs"]["decision_date"])
