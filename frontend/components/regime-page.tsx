@@ -79,6 +79,7 @@ return <main className="content">
 </div>
 </div>
 <ReactECharts style={{height:310}} option={{color:colors,xAxis:{type:"category",data:data.expected_durations.map((_,i)=>`State ${i+1}`),axisLabel:{color:"#8190a6"}},yAxis:{type:"value",name:"observations",splitLine:{lineStyle:{color:"#1d2738"}},axisLabel:{color:"#8190a6"}},grid:{left:55,right:20,top:35,bottom:35},series:[{type:"bar",data:data.expected_durations.map((v,i)=>({value:v,itemStyle:{color:colors[i]}}))}]}}/>
+{data.expected_durations.some(value=>value===null)&&<p>Absorbing states have unbounded expected duration.</p>}
 </section>
 </div>
 <section className="statecards">{data.state_statistics.map((s,i)=>
@@ -88,15 +89,15 @@ return <main className="content">
 <dl>
 <div>
 <dt>Mean return</dt>
-<dd>{(s.mean_return*100).toFixed(3)}%</dd>
+<dd>{s.mean_return==null?"Unavailable":`${(s.mean_return*100).toFixed(3)}%`}</dd>
 </div>
 <div>
 <dt>Volatility</dt>
-<dd>{(s.volatility*100).toFixed(3)}%</dd>
+<dd>{s.volatility==null?"Unavailable":`${(s.volatility*100).toFixed(3)}%`}</dd>
 </div>
 <div>
 <dt>Equity–bond corr.</dt>
-<dd>{s.mean_correlation.toFixed(3)}</dd>
+<dd>{s.mean_correlation?.toFixed(3)??"Unavailable"}</dd>
 </div>
 <div>
 <dt>Observations</dt>

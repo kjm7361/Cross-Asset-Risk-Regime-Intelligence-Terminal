@@ -27,7 +27,8 @@ def build_features(prices: pd.DataFrame, vol_window: int = 20, corr_window: int 
     f["realized_volatility"] = r.SPY.rolling(vol_window, min_periods=vol_window).std()
     f["equity_bond_correlation"] = r.SPY.rolling(corr_window, min_periods=corr_window).corr(r.IEF)
     if macro is not None and {"credit_spread","yield_curve_slope"}.issubset(macro.columns):
-        aligned=macro.reindex(f.index).ffill()
+        # Close-dated decisions only use macro observations labeled before that close.
+        aligned=macro.reindex(macro.index.union(f.index)).sort_index().ffill().reindex(f.index).shift(1)
         f["credit_spread_change"] = aligned.credit_spread.diff()
         f["yield_curve_slope"] = aligned.yield_curve_slope
     else:
@@ -39,6 +40,13 @@ def chronological_split(features: pd.DataFrame, train_fraction: float = .75) -> 
     cut = max(1, min(len(features)-1, int(len(features)*train_fraction)))
     return features.iloc[:cut], features.iloc[cut:]
 
+def alignment(features, means):
+    """Align refits by increasing training volatility, then mean market return."""
+    volatility = features.index("realized_volatility")
+    market = features.index("market_return")
+    return np.lexsort((np.arange(len(means)), means[:, market], means[:, volatility]))
+
+
 def filtered_probabilities(model: GaussianHMM, x: np.ndarray) -> tuple[np.ndarray,np.ndarray]:
     log_emission = model._compute_log_likelihood(x)
     filt = np.zeros_like(log_emission)
@@ -46,8 +54,12 @@ def filtered_probabilities(model: GaussianHMM, x: np.ndarray) -> tuple[np.ndarra
     prior = np.asarray(model.startprob_, dtype=float)
     for t in range(len(x)):
         pred[t] = prior / prior.sum()
-        log_post = np.log(np.maximum(pred[t], 1e-300)) + log_emission[t]
-        filt[t] = np.exp(log_post - logsumexp(log_post))
+        log_prior = np.log(pred[t], out=np.full_like(prior, -np.inf), where=pred[t] > 0)
+        log_post = log_prior + log_emission[t]
+        normalizer = logsumexp(log_post)
+        if not np.isfinite(normalizer):
+            raise ValueError("no reachable HMM state has a finite emission likelihood")
+        filt[t] = np.exp(log_post - normalizer)
         prior = filt[t] @ model.transmat_
     return filt, pred
 
@@ -58,11 +70,15 @@ def state_interpretations(features: pd.DataFrame, states: np.ndarray, n_states: 
     rows=[]
     for k in range(n_states):
         x=features.iloc[states==k]
-        rows.append({"state":k,"mean_return":float(x.market_return.mean()),"volatility":float(x.market_return.std()),
-                     "mean_correlation":float(x.equity_bond_correlation.mean()),"observations":len(x)})
-    vol_order=sorted(rows,key=lambda x:x["volatility"] if np.isfinite(x["volatility"]) else 9)
+        rows.append({"state":k,"mean_return":float(x.market_return.mean()) if len(x) else None,
+                     "volatility":float(x.market_return.std()) if len(x)>1 else None,
+                     "mean_correlation":float(x.equity_bond_correlation.mean()) if len(x) else None,"observations":len(x)})
+    vol_order=sorted((row for row in rows if row["volatility"] is not None),key=lambda x:x["volatility"])
+    for row in rows:
+        row["interpretation"]="Insufficient observations"
     for rank,row in enumerate(vol_order):
-        if rank==0: row["interpretation"]="Lower-volatility state"
+        if len(vol_order)==1: row["interpretation"]="Only state with estimable volatility"
+        elif rank==0: row["interpretation"]="Lower-volatility state"
         elif rank==len(rows)-1: row["interpretation"]="Higher-volatility state"
         else: row["interpretation"]="Intermediate state"
     return sorted(rows,key=lambda x:x["state"])
@@ -76,13 +92,13 @@ def fit_hmm_candidates(features: pd.DataFrame, states=(2,3,4,5), seed: int=42, t
     if len(features) < 120: raise ValueError(f"at least 120 complete observations required; found {len(features)}")
     train, validation = chronological_split(features, train_fraction)
     scaler=StandardScaler().fit(train)
-    x_train=scaler.transform(train); x_all=scaler.transform(features); x_val=scaler.transform(validation)
+    x_train=scaler.transform(train); x_all=scaler.transform(features)
     candidates=[]; fitted={}
     for k in states:
         model=fit_gaussian_hmm(x_train, k, seed)
-        ll=float(model.score(x_train)); val_ll=float(model.score(x_val)); p=parameter_count(k,x_train.shape[1])
+        ll=float(model.score(x_train)); val_ll=float(model.score(x_all))-ll; p=parameter_count(k,x_train.shape[1])
         candidates.append({"states":k,"train_log_likelihood":ll,"validation_log_likelihood":val_ll,
-                           "validation_log_likelihood_per_observation":val_ll/len(x_val),"aic":2*p-2*ll,
+                           "validation_log_likelihood_per_observation":val_ll/len(validation),"aic":2*p-2*ll,
                            "bic":p*np.log(len(x_train))-2*ll,"converged":bool(model.monitor_.converged)})
         fitted[k]=model
     selected=max(candidates,key=lambda x:x["validation_log_likelihood_per_observation"])["states"]
@@ -95,7 +111,7 @@ def fit_hmm_candidates(features: pd.DataFrame, states=(2,3,4,5), seed: int=42, t
     for i,d in enumerate(dates):
         timeline.append({"date":d,"state":int(decoded[i]),"filtered":filtered[i].tolist(),
                          "predicted":predicted[i].tolist(),"smoothed":smoothed[i].tolist()})
-    durations=(1/np.maximum(1-np.diag(model.transmat_),1e-12)).tolist()
+    durations=[float(1/(1-p)) if p < 1 else None for p in np.diag(model.transmat_)]
     return {"model":"Gaussian HMM","selected_states":selected,"selection":"maximum chronological validation log likelihood per observation",
             "candidates":candidates,"transition_matrix":model.transmat_.tolist(),"expected_durations":durations,
             "timeline":timeline,"state_statistics":stats,"feature_definitions":{k:FEATURE_DEFINITIONS[k] for k in features.columns},"random_seed":seed,
@@ -110,10 +126,11 @@ def walk_forward_probabilities(features: pd.DataFrame,n_states: int=3,minimum_tr
     rows=[]
     for start in range(minimum_train,len(features),refit_interval):
         stop=min(start+refit_interval,len(features)); train=features.iloc[:start]; test=features.iloc[start:stop]
-        scaler=StandardScaler().fit(train); model=GaussianHMM(n_components=n_states,covariance_type="full",n_iter=300,
-            tol=1e-4,random_state=seed,min_covar=1e-5,implementation="log").fit(scaler.transform(train))
-        combined=pd.concat([train.tail(1),test]); filtered,predicted=filtered_probabilities(model,scaler.transform(combined))
-        for i,date in enumerate(test.index,1): rows.append({"date":date.date().isoformat(),"filtered":filtered[i].tolist(),
-            "predicted":predicted[i].tolist(),"state":int(filtered[i].argmax()),"trained_through":train.index[-1].date().isoformat()})
+        scaler=StandardScaler().fit(train); model=fit_gaussian_hmm(scaler.transform(train), n_states, seed)
+        # Refilter training under the new fit to initialize the first test state.
+        combined=pd.concat([train,test]); filtered,predicted=filtered_probabilities(model,scaler.transform(combined))
+        order = alignment(list(features.columns), scaler.inverse_transform(model.means_))
+        for i,date in enumerate(test.index,len(train)): rows.append({"date":date.date().isoformat(),"filtered":filtered[i,order].tolist(),
+            "predicted":predicted[i,order].tolist(),"state":int(filtered[i,order].argmax()),"trained_through":train.index[-1].date().isoformat()})
     return rows
 

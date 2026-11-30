@@ -7,20 +7,13 @@ from scipy.special import xlogy
 from sklearn.preprocessing import StandardScaler
 
 from ..data_engine import dataset_version
-from ..regimes import build_features, filtered_probabilities, fit_gaussian_hmm
+from ..regimes import alignment, build_features, filtered_probabilities, fit_gaussian_hmm
 from ..risk.inputs import prepare_returns
 from .transitions import forecasts, transition_matrix
 
 LABELS = {2: ("Calm", "Stress"), 3: ("Calm", "Transition", "Stress"),
           4: ("Calm", "Transition", "Stress", "Crisis"),
           5: ("Calm", "Transition 1", "Transition 2", "Stress", "Crisis")}
-
-
-def alignment(features, means):
-    """Canonical volatility ranks, with market return as a deterministic tie-break."""
-    volatility = features.index("realized_volatility")
-    market = features.index("market_return")
-    return np.lexsort((np.arange(len(means)), means[:, market], means[:, volatility]))
 
 
 def check_convergence(model):

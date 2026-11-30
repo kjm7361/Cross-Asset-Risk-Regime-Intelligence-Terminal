@@ -23,17 +23,24 @@ def validate_prices(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty: raise DataError("price dataset is empty")
     out = df.copy()
     out.index = pd.to_datetime(out.index, utc=True).tz_convert(None).normalize()
+    if out.index.hasnans: raise DataError("missing timestamps detected")
+    if out.columns.has_duplicates: raise DataError("duplicate asset columns detected")
     if out.index.has_duplicates: raise DataError("duplicate timestamps detected")
     out = out.sort_index().apply(pd.to_numeric, errors="coerce")
-    if (out.dropna(how="all") <= 0).any().any(): raise DataError("prices must be positive")
-    return out.dropna(how="all")
+    if np.isinf(out.to_numpy()).any() or (out <= 0).any().any():
+        raise DataError("observed prices must be positive and finite")
+    if not out.notna().any().any(): raise DataError("no observed prices")
+    # Explicit missing sessions are retained so returns cannot bridge them.
+    return out
 
 def returns(prices: pd.DataFrame, log: bool = False) -> pd.DataFrame:
     clean = validate_prices(prices)
-    return (np.log(clean / clean.shift(1)) if log else clean.pct_change(fill_method=None)).dropna(how="all")
+    return (np.log(clean / clean.shift(1)) if log else clean.pct_change(fill_method=None)).iloc[1:]
 
 def dataset_version(prices: pd.DataFrame, source: str) -> str:
-    payload = pd.util.hash_pandas_object(prices, index=True).values.tobytes() + source.encode()
+    schema = json.dumps({"source": source, "columns": prices.columns.tolist()},
+                        default=str, separators=(",", ":")).encode()
+    payload = schema + b"\0" + pd.util.hash_pandas_object(prices, index=True).values.tobytes()
     return "ds_" + hashlib.sha256(payload).hexdigest()[:12]
 
 def bundled_prices() -> tuple[pd.DataFrame, str]:
@@ -52,7 +59,9 @@ def refresh_yahoo(data_dir: Path, start: str = "2005-01-01") -> tuple[str, int]:
     import yfinance as yf
     raw = yf.download(list(UNIVERSE), start=start, auto_adjust=False, progress=False, group_by="column")
     if raw.empty: raise DataError("provider returned no observations")
-    field = "Adj Close" if "Adj Close" in raw.columns.get_level_values(0) else "Close"
+    field = "Adj Close"
+    if field not in raw.columns.get_level_values(0):
+        raise DataError("provider returned no adjusted-close field")
     prices = validate_prices(raw[field])
     target = data_dir / "processed" / "prices.parquet"
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -87,7 +96,7 @@ def refresh_fred(data_dir: Path, start: str="2005-01-01") -> dict:
         url=f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={code}&cosd={start}"
         frame=pd.read_csv(url,index_col=0,parse_dates=True,na_values=".").rename(columns={code:name})
         frames.append(frame)
-    macro=pd.concat(frames,axis=1).sort_index().ffill().dropna(how="all")
+    macro=pd.concat(frames,axis=1).sort_index().dropna(how="all")
     target=data_dir/"processed"/"fred_macro.parquet"; target.parent.mkdir(parents=True,exist_ok=True); macro.to_parquet(target)
     meta={"source":"Federal Reserve Bank of St. Louis FRED","series":series,"retrieved_at":datetime.now(timezone.utc).isoformat(),
           "start":macro.index.min().date().isoformat(),"end":macro.index.max().date().isoformat(),"observations":len(macro),

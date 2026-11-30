@@ -46,7 +46,11 @@
   - [x] Verify browser workflows, stale/error handling, keyboard focus, tablet layout and reproducible exports.
   - [x] Pass backend regression and dashboard tests, frontend state tests, strict TypeScript and a production build.
   - [x] Final acceptance review covers the regime ribbon, asset and class allocations, signed contributions, matched simulation results, methodology metadata, and the research export contract.
-- [ ] Phase 8 · Mathematical Validation
+- [x] Phase 8 · Mathematical Validation
+  - [x] Inventory 21 model families, classify findings, and correct critical and high code findings.
+  - [x] Verify quantitative references, chronological invariance, and selected-universe covariance parity.
+  - [x] Pass 209 backend cases, five frontend cases, strict TypeScript, production build, and Chrome integration.
+  - [x] Document reproducible benchmarks, remaining data-vintage limitations, and held-out evaluation handling.
 
 ## Forward roadmap
 
@@ -59,4 +63,4 @@
 - [ ] Milestone 7 · Agent Evaluation and Benchmarking
 - [ ] Milestone 8 · Research Paper and Experimental Results
 
-[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md) · [Phase 6 report](MILESTONE_3_PHASE_6_REPORT.md) · [Phase 7 report](MILESTONE_3_PHASE_7_REPORT.md)
+[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md) · [Phase 6 report](MILESTONE_3_PHASE_6_REPORT.md) · [Phase 7 report](MILESTONE_3_PHASE_7_REPORT.md) · [Phase 8 report](MILESTONE_3_PHASE_8_REPORT.md)

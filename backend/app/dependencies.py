@@ -26,25 +26,29 @@ def pca_analysis(r: pd.DataFrame) -> dict:
     if len(x)<2: raise ValueError("insufficient complete observations")
     standardized=(x-x.mean())/x.std(ddof=1).replace(0,np.nan)
     standardized=standardized.dropna(axis=1)
-    model=PCA().fit(standardized)
+    if standardized.empty:
+        raise ValueError("PCA requires at least one variable asset")
+    model=PCA(svd_solver="full").fit(standardized)
     return {"assets":standardized.columns.tolist(),"explained_variance_ratio":model.explained_variance_ratio_.tolist(),
             "eigenvalues":model.explained_variance_.tolist(),"loadings":model.components_.tolist(),
             "observations":len(standardized)}
 
 def correlation_network(prices: pd.DataFrame, window: int=60, threshold: float=.4, method: str="pearson") -> dict:
     r=returns(prices).tail(window).dropna(axis=1,thresh=max(3,window//2))
-    corr=r.corr(method=method,min_periods=max(3,window//2)).fillna(0)
+    corr=r.corr(method=method,min_periods=max(3,window//2)).clip(-1, 1)
+    from .analytics import periods_per_year
+    annualization = periods_per_year(r.index)
     nodes=[]
     for ticker in corr:
         rv=r[ticker].dropna()
         nodes.append({"id":ticker,"name":ticker,"asset_class":UNIVERSE.get(ticker,(ticker,"Other"))[1],
-                      "volatility":float(rv.std(ddof=1)*np.sqrt(252)) if len(rv)>1 else 0,
+                      "volatility":float(rv.std(ddof=1)*np.sqrt(annualization)) if len(rv)>1 else 0,
                       "return":float((1+rv).prod()-1) if len(rv) else 0})
     edges=[]
     for i,a in enumerate(corr.columns):
         for b in corr.columns[i+1:]:
             value=float(corr.loc[a,b])
-            if abs(value)>=threshold: edges.append({"source":a,"target":b,"correlation":value,"weight":abs(value)})
+            if np.isfinite(value) and abs(value)>=threshold: edges.append({"source":a,"target":b,"correlation":value,"weight":abs(value)})
     weighted={n["id"]:sum(e["weight"] for e in edges if e["source"]==n["id"] or e["target"]==n["id"]) for n in nodes}
     degree={n["id"]:sum(1 for e in edges if e["source"]==n["id"] or e["target"]==n["id"]) for n in nodes}
     adjacency=np.zeros((len(nodes),len(nodes))); lookup={n["id"]:i for i,n in enumerate(nodes)}

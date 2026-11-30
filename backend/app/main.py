@@ -97,11 +97,11 @@ def hmm_regimes(seed: int=Query(42,ge=0,le=2_147_483_647), train_fraction: float
 
 @app.get("/api/regimes/walk-forward")
 def walk_forward(states: int=Query(3,ge=2,le=5),minimum_train: int=Query(500,ge=120),refit_interval: int=Query(252,ge=20),seed: int=42):
-    prices,source,_=load_prices(settings.data_dir); features=build_features(prices,macro=load_fred(settings.data_dir))
+    prices,source,_=load_prices(settings.data_dir); features=build_features(prices)
     try: rows=walk_forward_probabilities(features,states,minimum_train,refit_interval,seed)
     except ValueError as exc: raise HTTPException(422,detail={"code":"INSUFFICIENT_WALK_FORWARD_DATA","message":str(exc),"observations":len(features)}) from exc
     return {"dataset_id":dataset_version(prices,source),"states":states,"minimum_train":minimum_train,"refit_interval":refit_interval,
-            "timeline":rows,"method":"Expanding-window refit; each estimate uses observations available through trained_through only."}
+            "timeline":rows,"method":"Expanding-window fit on through-trained_through ETF-proxy features. The filtered result includes the dated close."}
 
 @app.get("/api/dependencies/covariance")
 def covariance(method: str=Query("sample",pattern="^(sample|ewma|ledoit_wolf)$"), window: int=Query(252,ge=20,le=5000)):
@@ -120,7 +120,9 @@ def covariance_rolling(asset_a: str="SPY",asset_b: str="IEF",window: int=Query(6
 
 @app.get("/api/dependencies/pca")
 def pca(window: int=Query(252,ge=20,le=5000)):
-    prices,source,_=load_prices(settings.data_dir); result=pca_analysis(returns(prices).tail(window))
+    prices,source,_=load_prices(settings.data_dir)
+    try: result=pca_analysis(returns(prices).tail(window))
+    except ValueError as exc: raise HTTPException(422,detail={"code":"INSUFFICIENT_PCA_DATA","message":str(exc)}) from exc
     result["dataset_id"]=dataset_version(prices,source); return result
 
 @app.get("/api/dependencies/network")

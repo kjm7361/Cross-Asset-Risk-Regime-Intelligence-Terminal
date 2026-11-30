@@ -231,3 +231,11 @@ The macro-aware feature path uses the observed FRED high-yield option-adjusted s
 
 The API implements sample covariance, exponentially weighted covariance, Ledoit–Wolf shrinkage, and rolling pairwise covariance. Matrices are symmetrized after estimation. PCA is fit to standardized complete-case returns and reports eigenvalues, explained-variance ratios, and loadings. Components are statistical directions; their signs are arbitrary and they are not automatically economic factors.
 
+
+## Phase 8 validation conventions
+
+See the [model-by-model validation matrix](MATHEMATICAL_VALIDATION_MATRIX.md) and [reference fixtures](QUANTITATIVE_BENCHMARKS.md) for equations, implementation paths and test evidence. Simple and log returns both require adjacent observed endpoints. An explicit all-missing row remains on the time grid and invalidates the two intervals it touches. The Yahoo refresh requires the adjusted-close field. The schema-aware cache fingerprint changes when the asset identifiers change. A fingerprint is not evidence of historical data availability.
+
+For asset beta, the benchmark variance and covariance with that asset must use the same complete date pairs. A zero-variance or insufficient benchmark overlap is undefined for that asset. Correlation networks omit undefined edges, and network volatility follows the frequency of the supplied sample. The descriptive PCA uses full SVD of sample-standardized returns. Its loading matrix reconstructs the correlation matrix up to numerical precision for a full-rank reference sample.
+
+Legacy HMM validation uses the conditional block log likelihood, `log p(train, validation) − log p(train)`. The walk-forward filter replays the available training observations under each refit before forecasting its next observation. Both walk-forward and Phase 6 decision paths use historical ETF proxy observations, and walk-forward states align by fitted volatility and market return. This alignment does not imply that economic labels are uniquely identifiable. Absorbing states have unbounded duration, represented by null in JSON. Revised FRED data are still available for lagged descriptive or scenario models under explicit provenance limits.
