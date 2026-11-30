@@ -67,6 +67,11 @@ def state_interpretations(features: pd.DataFrame, states: np.ndarray, n_states: 
         else: row["interpretation"]="Intermediate state"
     return sorted(rows,key=lambda x:x["state"])
 
+def fit_gaussian_hmm(x, states: int, seed: int, *, iterations: int = 300) -> GaussianHMM:
+    return GaussianHMM(n_components=states, covariance_type="full", n_iter=iterations, tol=1e-4,
+                       random_state=seed, min_covar=1e-5, implementation="log").fit(x)
+
+
 def fit_hmm_candidates(features: pd.DataFrame, states=(2,3,4,5), seed: int=42, train_fraction: float=.75) -> dict:
     if len(features) < 120: raise ValueError(f"at least 120 complete observations required; found {len(features)}")
     train, validation = chronological_split(features, train_fraction)
@@ -74,8 +79,7 @@ def fit_hmm_candidates(features: pd.DataFrame, states=(2,3,4,5), seed: int=42, t
     x_train=scaler.transform(train); x_all=scaler.transform(features); x_val=scaler.transform(validation)
     candidates=[]; fitted={}
     for k in states:
-        model=GaussianHMM(n_components=k,covariance_type="full",n_iter=300,tol=1e-4,random_state=seed,
-                          min_covar=1e-5,implementation="log").fit(x_train)
+        model=fit_gaussian_hmm(x_train, k, seed)
         ll=float(model.score(x_train)); val_ll=float(model.score(x_val)); p=parameter_count(k,x_train.shape[1])
         candidates.append({"states":k,"train_log_likelihood":ll,"validation_log_likelihood":val_ll,
                            "validation_log_likelihood_per_observation":val_ll/len(x_val),"aic":2*p-2*ll,

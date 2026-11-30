@@ -12,12 +12,14 @@ from .risk.routes import router as risk_router
 from .portfolio.routes import router as portfolio_router
 from .simulation.routes import router as simulation_router
 from .stress.routes import router as stress_router
+from .regime_risk.routes import router as regime_risk_router
 
 app = FastAPI(title=settings.app_name, version="0.1.0")
 app.include_router(risk_router)
 app.include_router(portfolio_router)
 app.include_router(simulation_router)
 app.include_router(stress_router)
+app.include_router(regime_risk_router)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","), allow_methods=["*"], allow_headers=["*"])
 
 @app.exception_handler(DataError)

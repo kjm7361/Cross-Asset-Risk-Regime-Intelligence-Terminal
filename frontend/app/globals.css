@@ -168,3 +168,10 @@ header{padding:0 15px}
 .stress-notes { margin-top: .8rem; }
 .stress-status [role=alert] { color: var(--red); }
 .stress-plot { min-width: 0; padding: .85rem; }
+
+.regime-risk-laboratory .regime-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: .7rem; margin-block: .8rem; }
+.regime-metrics div { padding: .9rem; display: grid; gap: .35rem; border: 1px solid var(--line); }
+.regime-metrics span { font-size: .8rem; color: var(--muted); }
+.regime-metrics strong { font-size: 1.25rem; }
+.regime-history { margin-top: 1rem; }
+.regime-risk-laboratory .portfolio-bounds td { font-variant-numeric: tabular-nums; }

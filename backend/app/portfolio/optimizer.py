@@ -9,7 +9,7 @@ from ..risk.benchmark import benchmark_metrics
 from ..risk.covariance import decompose, estimate_covariance
 from ..risk.inputs import prepare_returns
 from ..risk.performance import performance
-from ..risk.tail import estimate_tail
+from ..risk.tail import empirical_tail, estimate_tail
 from .constraints import FeasibleSet, TOLERANCE, asset_class
 
 
@@ -28,21 +28,30 @@ def expected_asset_returns(returns, assets, config, annualization):
 
 
 class PortfolioOptimizer:
-    def __init__(self, prices, source, request):
+    def __init__(self, prices, source, request, *, calibrated=None, turnover_penalty=0.):
         self.request = request
         self.assets = request.assets
-        universe = set(self.assets) | ({request.benchmark} if request.benchmark else set())
-        returns, self.frequency, self.annual = prepare_returns(prices, universe, request.return_frequency)
-        sample = returns.tail(request.estimation_window)
-        selected = sample[self.assets]
-        self.returns = selected.dropna()
-        covariance, self.covariance_details = estimate_covariance(
-            selected, request.covariance, request.rolling_window, request.covariance_span)
+        self.probabilities = None
+        self.turnover_penalty = turnover_penalty
+        if calibrated is None:
+            universe = set(self.assets) | ({request.benchmark} if request.benchmark else set())
+            returns, self.frequency, self.annual = prepare_returns(prices, universe, request.return_frequency)
+            sample = returns.tail(request.estimation_window)
+            selected = sample[self.assets]
+            self.returns = selected.dropna()
+            covariance, self.covariance_details = estimate_covariance(
+                selected, request.covariance, request.rolling_window, request.covariance_span)
+            self.means = expected_asset_returns(self.returns, self.assets, request.expected_returns, self.annual)
+        else:
+            self.returns, covariance, self.covariance_details, daily_mean, self.probabilities = calibrated
+            sample = self.returns
+            self.frequency, self.annual = "daily", 252
+            self.means = daily_mean*self.annual
         self.covariance = covariance
         self.matrix = covariance.to_numpy() * self.annual
         self.variance_scale = max(float(np.diag(self.matrix).max()), 1e-12)
-        self.means = expected_asset_returns(self.returns, self.assets, request.expected_returns, self.annual)
         self.constraints = FeasibleSet(self.assets, request.constraints)
+        self.penalty_gradient = np.r_[np.zeros(len(self.assets)), np.full(self.constraints.size-len(self.assets), turnover_penalty/2)]
         self.initial = self.constraints.linear(np.zeros(self.constraints.size)).x
         equal = np.full(len(self.assets), 1 / len(self.assets))
         candidate = self.constraints.vector(equal)
@@ -85,7 +94,7 @@ class PortfolioOptimizer:
 
         def evaluate(vector):
             value, gradient = objective(vector[:n])
-            return value, feasible.pad(gradient)
+            return value + self.penalty_gradient@vector, feasible.pad(gradient) + self.penalty_gradient
 
         results = [minimize(evaluate, start, jac=True, method="SLSQP", bounds=bounds,
                             constraints=constraints, options={"ftol": 1e-12, "maxiter": 500})
@@ -98,15 +107,19 @@ class PortfolioOptimizer:
 
     def cvar(self):
         feasible = self.constraints
-        observations = len(self.returns)
-        alpha = (1-self.request.confidence) * observations
+        sample = self.returns.to_numpy()
+        probabilities = (np.full(len(sample), 1/len(sample)) if self.probabilities is None else self.probabilities)
+        active = probabilities > 0
+        sample = sample[active]
+        observations = len(sample)
+        alpha = 1-self.request.confidence
         # Variables are weights, optional turnover auxiliaries, the quantile, and excess losses.
         zeros = csr_matrix((observations, feasible.size-feasible.n))
-        loss_rows = hstack([csr_matrix(-self.returns.to_numpy()), zeros,
+        loss_rows = hstack([csr_matrix(-sample), zeros,
                             csr_matrix(-np.ones((observations, 1))), -eye(observations)])
         existing = hstack([csr_matrix(feasible.rows), csr_matrix((len(feasible.rows), observations+1))])
         budget = csr_matrix(np.r_[feasible.budget, np.zeros(observations+1)].reshape(1, -1))
-        result = linprog(np.r_[np.zeros(feasible.size), 1, np.full(observations, 1/alpha)],
+        result = linprog(np.r_[self.penalty_gradient, 1, probabilities[active]/alpha],
                          A_ub=vstack([existing, loss_rows], format="csr"),
                          b_ub=np.r_[feasible.limits, np.zeros(observations)], A_eq=budget, b_eq=[1],
                          bounds=[*zip(feasible.lower, feasible.upper), (None, None), *[(0, None)]*observations],
@@ -228,8 +241,15 @@ class PortfolioOptimizer:
             vector, message, iterations = result.x, result.message, result.nit
         allocation, weights = self.allocation(vector)
         portfolio = self.returns @ weights
-        tails = estimate_tail(portfolio, self.request.confidence, 1, "historical")
-        warnings.extend(tails["warnings"])
+        if self.probabilities is None:
+            tails = estimate_tail(portfolio, self.request.confidence, 1, "historical")
+            warnings.extend(tails["warnings"])
+        else:
+            active = self.probabilities > 0
+            var, es = empirical_tail(-portfolio.to_numpy()[active], self.probabilities[active], 1-self.request.confidence)
+            tails = {"var": var, "expected_shortfall": es}
+            if (1-self.request.confidence)/(self.probabilities@self.probabilities) < 10:
+                warnings.append("Fewer than ten effective tail observations.")
         if method == "minimum_cvar":
             objective_value = tails["expected_shortfall"]
         elif method == "mean_variance":

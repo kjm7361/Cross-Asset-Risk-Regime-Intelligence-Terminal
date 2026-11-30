@@ -7,6 +7,7 @@ import {RegimePage} from "./regime-page";
 import {NetworkPage} from "./network-page";
 import {DependenciesPage} from "./dependencies-page";
 import {PortfolioLaboratory} from "./portfolio-laboratory";
+import {RegimeRiskLaboratory} from "./regime-risk-laboratory";
 import {StressLaboratory} from "./stress-laboratory";
 import {MonteCarloLaboratory} from "./monte-carlo-laboratory";
 import type {PortfolioSnapshot} from "../lib/simulation";
@@ -26,9 +27,13 @@ export function Workspace() {
         }} onStress={snapshot => {
           setPortfolio(snapshot);
           setPage("stress");
+        }} onRegimeRisk={snapshot => {
+          setPortfolio(snapshot);
+          setPage("regime-risk");
         }}/> :
         page === "simulation" ? <MonteCarloLaboratory portfolio={portfolio}/> :
-        page === "stress" ? <StressLaboratory snapshot={portfolio}/> : <DependenciesPage/>}
+        page === "stress" ? <StressLaboratory snapshot={portfolio}/> :
+        page === "regime-risk" ? <RegimeRiskLaboratory portfolio={portfolio}/> : <DependenciesPage/>}
     </div>
   </div>;
 }

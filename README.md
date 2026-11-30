@@ -70,6 +70,12 @@ Open **Stress Testing** or select **Stress test allocation** from the Portfolio 
 
 Temporary comparison drafts live in the active page. Explicit saves persist in the API server's local scenario database under its existing data directory. Download CSV for summary metrics or JSON for the full results and inputs. See the [Phase 5 report](docs/MILESTONE_3_PHASE_5_REPORT.md) and [mathematical models](docs/MATHEMATICAL_MODELS.md).
 
+## Regime-Aware Risk
+
+Open **Regime-Aware Risk** in the sidebar, or send exact weights from the Portfolio Laboratory. The workspace fits a point-in-time Gaussian HMM with two to five states and compares hard or probability-weighted conditional moments, predictive mixtures, and portfolio allocations. Run Markov-switching Monte Carlo, explore entry and persistence probabilities, or evaluate conditional stress. Hindsight-smoothed probabilities are confined to the descriptive history view.
+
+The typed endpoints are under `/api/regime-risk`. They require the historical daily cache and a distinct training and estimation sample. See the [Phase 6 implementation report](docs/MILESTONE_3_PHASE_6_REPORT.md) and [mathematical models](docs/MATHEMATICAL_MODELS.md).
+
 ## Research roadmap
 
 1. Add GMM and Markov-switching comparison models.
@@ -78,7 +84,7 @@ Temporary comparison drafts live in the active page. Explicit saves persist in t
 
 ### Proposed research milestones
 
-The roadmap is informed by the LLM-agent evaluation research with Professor Yubai Yuan. The quantitative endpoints remain deterministic and independent of agent frameworks. Regime-aware risk integration is a separate future terminal phase.
+The roadmap is informed by the LLM-agent evaluation research with Professor Yubai Yuan. The quantitative endpoints remain deterministic and independent of agent frameworks. Regime-aware risk integration is part of the existing terminal; the proposed research milestones build on its typed quantitative endpoints.
 
 - **Milestone 6 · Multi-Agent Research Architecture.** Server/orchestrator, specialist quantitative solver agents, critic and judge roles, structured tool calling, and execution tracking.
 - **Milestone 7 · Agent Evaluation and Benchmarking.** Single-agent versus multi-agent experiments, numerical accuracy, correction and constraint detection, runtime and token/cost recording, repeated trials, and ablation studies.

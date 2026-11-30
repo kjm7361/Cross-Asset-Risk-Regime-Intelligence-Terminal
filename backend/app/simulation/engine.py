@@ -69,7 +69,7 @@ def calibrate(prices, source, request, *, require_covariance):
     return sample.to_numpy(), means, factor, covariance_details, metadata
 
 
-def simulate(request, calibration, model, *, include_paths=True, include_convergence=True):
+def simulate(request, calibration, model, *, include_paths=True, include_convergence=True, draw_override=None):
     start = perf_counter()
     historical, means, factor, covariance_details, base = calibration
     n, horizon = request.simulations, request.horizon
@@ -105,6 +105,8 @@ def simulate(request, calibration, model, *, include_paths=True, include_converg
             assumptions.append("Moving blocks preserve modeled ordering within blocks; block boundaries are independent.")
             if len(starts) < 20:
                 warnings.append("Fewer than 20 eligible moving-block starts; historical coverage is limited.")
+    elif draw_override is not None:
+        assumptions.append("Daily innovations are independent conditional on the simulated Markov state sequence.")
     elif model == "student_t":
         assumptions.append("Independent daily multivariate Student-t draws use a shared radial scale across assets and match fitted covariance.")
         if request.degrees_of_freedom <= 4:
@@ -123,7 +125,9 @@ def simulate(request, calibration, model, *, include_paths=True, include_converg
     for first in range(0, n, chunk):
         last = min(first+chunk, n)
         size = last-first
-        if model == "gaussian":
+        if draw_override is not None:
+            draws = draw_override(rng, radial, size, horizon)
+        elif model == "gaussian":
             draws = gaussian(rng, size, horizon, means, factor)
         elif model == "student_t":
             draws = student_t(rng, radial, size, horizon, means, factor, request.degrees_of_freedom)

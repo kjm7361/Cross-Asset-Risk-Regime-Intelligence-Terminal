@@ -34,7 +34,12 @@
   - [x] Reuse portfolio optimization, Phase 3 analytics, and seeded Phase 4 simulation.
   - [x] Verify comparison, durable configurations, exports, all regression tests, and browser workflows.
   - [x] Document limitations, benchmark results, and proposed future milestones.
-- [ ] Phase 6 · Regime-Aware Risk Integration
+- [x] Phase 6 · Regime-Aware Risk Integration
+  - [x] Fit and align chronological HMM states and verify probabilities, uncertainty, and transition forecasts.
+  - [x] Validate hard, weighted, and predictive covariance and portfolio tail models.
+  - [x] Verify constraints, turnover, cost, stability rules, and full-precision allocation handoff.
+  - [x] Verify Markov-switching and conditional stress on historical ETFs and synthetic reference cases.
+  - [x] Pass all regression and leakage tests, strict TypeScript, production build, and browser workflows.
 - [ ] Phase 7 · Risk Intelligence Dashboard
 
 ## Proposed research milestones
@@ -43,4 +48,4 @@
 - [ ] Milestone 7 · Agent Evaluation and Benchmarking
 - [ ] Milestone 8 · Research Paper and Experimental Results
 
-[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md)
+[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md) · [Phase 6 report](MILESTONE_3_PHASE_6_REPORT.md)

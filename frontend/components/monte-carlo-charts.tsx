@@ -64,7 +64,7 @@ function distributionChart(key: DistributionKey, result: SimulationResult) {
   }}/>;
 }
 
-function pathChart({paths}: SimulationResult) {
+export function pathChart({paths}: SimulationResult) {
   const p = paths.percentiles;
   const point = (values: number[]) => paths.days.map((day, i) => [day, values[i]]);
   const delta = (high: number[], low: number[]) => high.map((value, i) => value-low[i]);
