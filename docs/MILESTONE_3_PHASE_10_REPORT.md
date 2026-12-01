@@ -40,3 +40,7 @@ The two Dockerfiles, Compose configuration, mounts, health checks, environment v
 ## Release chain
 
 The release candidate is developed on `milestone-3-phase-10`. GitHub had no existing tag convention. Proposed release tag for a separately authorized tagging step is `milestone-3-v1.0.0`. The release uses a fast-forward of the verified commit onto `main` so the default repository page shows the release without a merge commit.
+
+### Published release verification
+
+The release revision `31af1905e8aa6c1550050dbad0fe2846bc7c043b` was published directly to GitHub `main` by fast-forward. The post-fast-forward run in a fresh locked Python environment passed 222 backend tests and all seven standalone numerical references. The backend run reported 996 warnings. The five frontend tests, strict TypeScript, and production build passed. Chrome confirmed that the exported Git revision matched the release revision. Local and GitHub `main` were synchronized after publication.
