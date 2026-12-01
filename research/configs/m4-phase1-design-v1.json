@@ -1,0 +1,307 @@
+{
+  "protocol_id": "cross-asset-regime-m4",
+  "revision": 1,
+  "dataset": {
+    "dataset_id": "ds_9f1fbdd3cb0e",
+    "sha256": "9f1fbdd3cb0ed53e091280f674775702255ca7c89debe5b117867c1001ab9b3f",
+    "hash_scheme": "schema-and-indexed-rows-v2",
+    "source": "yahoo_adjusted_close",
+    "frequency": "daily",
+    "exchange_timezone": "America/New_York",
+    "coverage": {
+      "start": "2005-01-03",
+      "end": "2026-11-10"
+    },
+    "rows": 5499,
+    "assets": [
+      {
+        "ticker": "DBC",
+        "first_close": "2006-02-06",
+        "last_close": "2026-11-10",
+        "observations": 5224,
+        "missing": 275
+      },
+      {
+        "ticker": "EEM",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      },
+      {
+        "ticker": "EFA",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      },
+      {
+        "ticker": "GLD",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      },
+      {
+        "ticker": "HYG",
+        "first_close": "2007-04-11",
+        "last_close": "2026-11-10",
+        "observations": 4929,
+        "missing": 570
+      },
+      {
+        "ticker": "IEF",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      },
+      {
+        "ticker": "IWM",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      },
+      {
+        "ticker": "LQD",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      },
+      {
+        "ticker": "QQQ",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      },
+      {
+        "ticker": "SHY",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      },
+      {
+        "ticker": "SLV",
+        "first_close": "2006-04-28",
+        "last_close": "2026-11-10",
+        "observations": 5167,
+        "missing": 332
+      },
+      {
+        "ticker": "SPY",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      },
+      {
+        "ticker": "TLT",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      },
+      {
+        "ticker": "USO",
+        "first_close": "2006-04-10",
+        "last_close": "2026-11-10",
+        "observations": 5180,
+        "missing": 319
+      },
+      {
+        "ticker": "UUP",
+        "first_close": "2007-03-01",
+        "last_close": "2026-11-10",
+        "observations": 4957,
+        "missing": 542
+      },
+      {
+        "ticker": "VNQ",
+        "first_close": "2005-01-03",
+        "last_close": "2026-11-10",
+        "observations": 5499,
+        "missing": 0
+      }
+    ]
+  },
+  "universe": {
+    "primary": [
+      "SPY",
+      "QQQ",
+      "IWM",
+      "EFA",
+      "EEM",
+      "TLT",
+      "IEF",
+      "SHY",
+      "LQD",
+      "GLD",
+      "VNQ"
+    ],
+    "extended": [
+      "SPY",
+      "QQQ",
+      "IWM",
+      "EFA",
+      "EEM",
+      "TLT",
+      "IEF",
+      "SHY",
+      "LQD",
+      "HYG",
+      "GLD",
+      "SLV",
+      "USO",
+      "DBC",
+      "VNQ",
+      "UUP"
+    ],
+    "min_complete_returns": 504
+  },
+  "split": {
+    "id": "daily-2007-2017-2021-2026-v1",
+    "locked_history_previously_visible": true,
+    "training": {
+      "start": "2007-04-11",
+      "end": "2017-12-29"
+    },
+    "validation": {
+      "start": "2018-01-02",
+      "end": "2021-12-31"
+    },
+    "locked": {
+      "start": "2022-01-03",
+      "end": "2026-11-10"
+    }
+  },
+  "strategies": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "EB",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6"
+  ],
+  "primary_strategy": "R3",
+  "comparator": "E",
+  "model": {
+    "covariance_estimator": "sample"
+  },
+  "constraints": {
+    "max_weight": 0.3
+  },
+  "search": {
+    "states": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "hmm_sessions": [
+      756,
+      1000,
+      1260
+    ],
+    "covariance_sessions": [
+      126,
+      252,
+      504
+    ],
+    "refit": [
+      "monthly",
+      "quarterly"
+    ],
+    "rebalance": [
+      "monthly",
+      "quarterly"
+    ],
+    "shrinkage": [
+      "none",
+      "diagonal_0.15",
+      "ledoit_wolf"
+    ],
+    "state_ess": [
+      20,
+      30,
+      60
+    ],
+    "confidence": [
+      0,
+      0.55,
+      0.7
+    ],
+    "turnover_penalty": [
+      0,
+      0.001,
+      0.005
+    ],
+    "max_weight": [
+      0.2,
+      0.3,
+      0.4
+    ],
+    "candidate_limit": 24,
+    "selection_rule": "validation_paired_forecast_loss_with_stability_tiebreak",
+    "fallback_limit": 0.1,
+    "turnover_excess_limit": 0.1,
+    "relative_loss_tie": 0.01
+  },
+  "execution": {
+    "signal": "session_close_after_data_available",
+    "fill": "next_valid_session_close",
+    "first_realized_return": "first_close_to_close_after_fill",
+    "holding": "drift_between_fills",
+    "turnover": "half_l1_including_cash",
+    "cost_bps_per_half_l1": 10,
+    "sensitivity_bps_per_half_l1": [
+      0,
+      5,
+      10,
+      25,
+      50
+    ],
+    "annual_cash_rate": 0
+  },
+  "evaluation": {
+    "primary_metric": "paired_net_sharpe_delta",
+    "covariance_loss": "normalized_squared_frobenius",
+    "tail_loss": "pinball_95",
+    "annualization": 252,
+    "bootstrap": "paired_circular_moving_block",
+    "alpha": 0.05,
+    "bootstrap_draws": 9999,
+    "block_length": 21,
+    "sensitivity_blocks": [
+      10,
+      21,
+      42
+    ],
+    "minimum_paired_sessions": 756,
+    "economic_sharpe_margin": 0.1,
+    "secondary_adjustment": "holm",
+    "minimum_forecast_opportunities": 36,
+    "forecast_block_sizes": [
+      2,
+      3,
+      6
+    ],
+    "primary_forecast_block": 3,
+    "secondary_cost_bps_per_half_l1": 25,
+    "tail_confidence": 0.95,
+    "min_valid_bootstrap_fraction": 0.95
+  },
+  "hmm_seed": 42,
+  "bootstrap_seed": 20260401,
+  "simulation_seed": 20260402
+}
