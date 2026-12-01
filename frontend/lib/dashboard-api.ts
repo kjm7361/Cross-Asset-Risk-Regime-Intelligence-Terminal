@@ -44,7 +44,8 @@ export interface DependencyData {
     edges:{source:string;target:string;correlation:number;weight:number}[];window:number;warning:string} | null;
 }
 export interface DatasetInfo {
-  dataset_id:string;source:string;updated_at:string;common_start:string;common_end:string;
+  dataset_sha256?:string;hash_scheme?:string;software?:Record<string,string>;
+  dataset_id:string;source:string;updated_at:string;common_start:string|null;common_end:string|null;
   coverage:Record<string,{start:string;end:string;observations:number;missing:number}>;
 }
 export interface CoverageCatalog {

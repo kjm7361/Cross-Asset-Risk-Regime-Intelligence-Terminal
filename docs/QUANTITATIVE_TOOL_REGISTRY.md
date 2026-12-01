@@ -20,3 +20,5 @@ Each entry in `GET /api/tools` is derived from the same typed Pydantic inputs an
 The registry holds explicit references to supported computational routes. To add a future experiment tool, first expose a stateless typed numerical route, define its model and dataset identifiers and resource limits, then register it. Requests can be joined by their research context without introducing provider SDKs into quantitative engines.
 
 The seven Phase 8 reference benchmarks and four critique cases remain public development fixtures. The registry exposes calculation endpoints only. Future held-out tasks and reference answers belong in separate controlled storage.
+
+Phase 10 verifies the 12 tool identifiers and compares the simulation descriptor's input properties with OpenAPI. Agent orchestration, message acknowledgement and controlled grading remain proposed in the [multi-agent integration plan](MULTI_AGENT_INTEGRATION_PLAN.md).

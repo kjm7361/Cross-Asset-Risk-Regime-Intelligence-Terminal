@@ -34,3 +34,26 @@ class Dashboard(BaseModel):
     correlation: dict[str, dict[str, float]]
     observations: int
     limitations: list[str]
+
+
+class AssetCoverage(BaseModel):
+    start: date
+    end: date
+    observations: int
+    missing: int
+
+
+class DatasetMetadata(BaseModel):
+    dataset_id: str
+    dataset_sha256: str
+    hash_scheme: str
+    software: dict[str, str]
+    source: str
+    updated_at: datetime
+    coverage: dict[str, AssetCoverage]
+    model_universe: list[str]
+    common_start: date | None
+    common_end: date | None
+    common_observations: int
+    adjustment: str
+    missing_policy: str

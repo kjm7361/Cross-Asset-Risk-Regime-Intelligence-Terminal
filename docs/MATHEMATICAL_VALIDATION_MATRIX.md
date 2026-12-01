@@ -41,3 +41,7 @@ This inventory groups calculations by model family. Test paths refer to `backend
 | F09 PCA with no varying features could raise an unstructured server error | Medium | Validate dimensionality and emit a structured 422. Full SVD is deterministic. |
 | F10 Selected versus invested Ledoit–Wolf universes gave distinct estimates | Low | Intentional when API callers omit explicit calibration assets. Dashboard and optimized workflows send the selected universe. Audit checks both conventions. |
 | F11 Latest-vintage vendor prices and FRED history lack authoritative delivery and revision timestamps | Research limitation | Mutation tests establish chronology within the observed cache. They cannot establish vintage-level data availability. |
+
+## Phase 10 release rerun
+
+The release reruns all seven numerical references and the full audit suite, including later-observation perturbations, PCA reconstruction, finite-difference Euler checks, paired beta and Markov enumeration. The release-specific tests validate cross-engine weights, seed, estimation dates and dataset IDs on live cached ETFs, and validate the monthly fallback with a clean data directory. Vendor vintage availability remains outside the scope of these chronology tests.

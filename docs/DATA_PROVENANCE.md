@@ -12,3 +12,9 @@ Yahoo Finance is an unofficial public interface and may change, throttle, or rev
 
 Milestone 2 caches `BAMLH0A0HYM2` (ICE BofA US High Yield Option-Adjusted Spread) and `T10Y2Y` (10-year minus 2-year Treasury spread). The local refresh on 2026-11-13 produced 5,715 calendar rows through 2026-11-12, but the downloaded high-yield series has non-missing values only from 2023-11-14. A model requiring both observed macro features therefore has 749 complete dates. The application does not backfill missing spread history; when the macro cache is absent it explicitly labels the longer-history ETF proxy fallback.
 
+
+## Release reproducibility
+
+Phase 8 introduced the schema-aware price hash. The 5,499-row cache cited above now reports `ds_9f1fbdd3cb0e` under that scheme. Phase 10 exposes the full SHA-256 of the schema and indexed rows, its scheme name, per-asset coverage and installed numerical package versions through `GET /api/datasets/current`. Risk dashboard exports include this current source provenance alongside request and result metadata. Each calculation can identify a historical prefix with a distinct dataset ID. Full current-cache provenance does not replace the cutoff-specific metadata on an analytical result.
+
+Reproduction requires the original data files, since refreshes may revise previous observations and some conditions depend on the separate FRED dataset. The chronological tests isolate code behavior when future rows change. They cannot identify revisions or availability times for earlier data.

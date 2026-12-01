@@ -2,9 +2,10 @@
 
 ## Milestones 1 and 2
 
-- [x] Verify terminal, data, dashboard, covariance, PCA, network, regime, and walk-forward regression tests.
+- [x] Milestone 1 · Application Foundation. Native frontend, backend and data pipeline reverified. Container runtime remains unavailable in the release environment.
+- [x] Milestone 2 · Market Regime Intelligence. Covariance, PCA, network, regime and walk-forward regression tests reverified.
 
-## Milestone 3
+## Milestone 3 · Portfolio and Risk Intelligence
 
 - [x] Phase 1 · Portfolio Optimization Engine
   - [x] Implement six allocation methods, return assumptions, and a constrained efficient frontier.
@@ -60,17 +61,18 @@
   - [x] Verify cancellation, cache isolation, fixed-seed results, independent benchmarks and representative browser workflows.
   - [x] Pass 216 backend tests, five frontend tests, strict TypeScript and production build.
   - [x] Validate Compose configuration and locked dependencies. Record that container execution is unavailable locally.
-- [ ] Phase 10 · Final Verification and Documentation
+- [x] Phase 10 · Final Verification, Documentation and Release
+  - [x] Verify all six quantitative workflows on the real ETF cache and test the monthly fallback.
+  - [x] Verify 222 backend tests, seven references, five frontend tests, strict TypeScript, production build and browser integration.
+  - [x] Document 58 API operations, release evidence, architecture, reproducibility, security findings and unavailable Docker runtime.
+  - [x] Preserve proposed Milestone 4 and multi-agent plans as future research.
 
-## Forward roadmap
+## Future master roadmap
 
-- [ ] Milestone 4 · Comparative Out-of-Sample Research
-- [ ] Milestone 5 · Advanced Models and UI/UX Redesign
+- [ ] **Milestone 4 · Walk-Forward Research Experiments.** Locked model selection and evaluation, static and rolling benchmarks, measured costs and turnover, statistical tests and ablations. [Research plan](MILESTONE_4_RESEARCH_PLAN.md)
+- [ ] **Milestone 5 · Advanced Models and UI/UX Redesign.** Regime-dependent accents and a global ribbon, ink and paper themes, Terminal and Report density, Geist and JetBrains Mono, keyboard-first command palette, and selective Visx/D3 use. Preserve and improve fan charts, time-travel dependency graphs, regime-shaded time series, underwater drawdown, signed contributions, methodology popovers, the API-backed scenario sandbox, reproducibility footer, responsive design and accessibility.
+- [ ] **Milestone 6 · Multi-Agent Research Architecture.** Central orchestrator, specialist solvers, critic and judge, typed tools, iterative correction, communication traces, timelines and the Agent Intelligence Center. [Integration plan](MULTI_AGENT_INTEGRATION_PLAN.md)
+- [ ] **Milestone 7 · Agent Evaluation and Benchmarking.** Compare single-model, tool-enhanced, solver–critic, solver–critic–judge and specialist-agent systems. Measure numerical accuracy, constraint violations, unsupported claims, corrections, latency, repeated-trial reliability, tokens and costs. Run architecture ablations.
+- [ ] **Milestone 8 · Research Paper and Experimental Results.** Literature review, controlled trials, statistical assessment, figures, manuscript preparation, feedback and potential submission.
 
-## Proposed research milestones
-
-- [ ] Milestone 6 · Multi-Agent Research Architecture
-- [ ] Milestone 7 · Agent Evaluation and Benchmarking
-- [ ] Milestone 8 · Research Paper and Experimental Results
-
-[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md) · [Phase 6 report](MILESTONE_3_PHASE_6_REPORT.md) · [Phase 7 report](MILESTONE_3_PHASE_7_REPORT.md) · [Phase 8 report](MILESTONE_3_PHASE_8_REPORT.md) · [Phase 9 report](MILESTONE_3_PHASE_9_REPORT.md)
+[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md) · [Phase 6 report](MILESTONE_3_PHASE_6_REPORT.md) · [Phase 7 report](MILESTONE_3_PHASE_7_REPORT.md) · [Phase 8 report](MILESTONE_3_PHASE_8_REPORT.md) · [Phase 9 report](MILESTONE_3_PHASE_9_REPORT.md) · [Phase 10 report](MILESTONE_3_PHASE_10_REPORT.md) · [Milestone 3 final report](MILESTONE_3_FINAL_REPORT.md)

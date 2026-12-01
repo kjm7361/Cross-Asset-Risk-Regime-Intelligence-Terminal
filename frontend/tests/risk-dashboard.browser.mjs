@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import {mkdtemp,readFile} from "node:fs/promises";
+import {mkdir,mkdtemp,readFile,writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 
@@ -74,6 +74,15 @@ const latest=path=>requests.filter(([route])=>route===path).at(-1)?.[1];
 const includes=value=>`document.body.innerText.includes(${JSON.stringify(value)})`;
 const chart=title=>`[...document.querySelectorAll("figure")].some(f=>f.querySelector("figcaption")?.textContent===${JSON.stringify(title)}&&f.querySelector("canvas"))`;
 const metric=label=>`[...document.querySelectorAll(".risk-metric-grid dt")].find(e=>e.textContent===${JSON.stringify(label)})?.nextElementSibling?.textContent`;
+async function capture(name, top=0) {
+  const output=process.env.DASHBOARD_SCREENSHOTS;
+  if(!output)return;
+  await mkdir(output,{recursive:true});
+  await evaluate(`window.scrollTo(0,${top})`);
+  await new Promise(resolve=>setTimeout(resolve,400));
+  const {data}=await send("Page.captureScreenshot",{format:"jpeg",quality:87});
+  await writeFile(join(output,name+".jpg"),Buffer.from(data,"base64"));
+}
 async function response(path,payload) {
   const result=await fetch(api+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const data=await result.json();
@@ -84,6 +93,7 @@ async function response(path,payload) {
 try {
   await send("Network.enable");
   await send("Page.setDownloadBehavior",{behavior:"allow",downloadPath:directory});
+  await send("Emulation.setDeviceMetricsOverride",{width:1440,height:1080,deviceScaleFactor:1,mobile:false});
   await send("Page.navigate",{url:base});
   await until("document.readyState==='complete'");
   await click("Portfolio Laboratory");
@@ -130,6 +140,7 @@ try {
   await setField("Simulation paths","input","1000");
   await click("Run simulation");
   await until(chart("Monte Carlo portfolio losses"));
+  await capture("monte-carlo-dashboard",480);
   assert.equal(latest("/api/jobs").operation,"simulation.run");
   assert.ok(await evaluate(includes("Execution ")));
   assert.deepEqual(latest("/api/simulation/run").weights,optimization.weights);
@@ -137,6 +148,7 @@ try {
   assert.equal(await evaluate(metric("Probability of loss")),`${(mc.metrics.loss_probability.estimate*100).toFixed(2)}%`);
   await click("Summary");
   assert.equal(await evaluate(metric("Monte Carlo VaR")),`${(mc.metrics.var.estimate*100).toFixed(2)}%`);
+  await capture("risk-dashboard");
   await click("Monte Carlo");
   await setField("Confidence","select","0.99");
   await setField("Estimation window","input","126");
@@ -186,6 +198,9 @@ try {
   assert.ok(!exported.panels.simulation);
   assert.ok(exported.panels.switching.result.switching.metrics.var.estimate>0);
   assert.equal(exported.schema,"risk-dashboard-v1");
+  assert.match(exported.source_provenance.dataset_sha256,/^[a-f0-9]{64}$/);
+  assert.ok(exported.source_provenance.software.numpy);
+  if(process.env.DASHBOARD_EXPECT_GIT_COMMIT)assert.equal(exported.git_commit,process.env.DASHBOARD_EXPECT_GIT_COMMIT);
   assert.equal(exported.panels.transitions.result.metadata.model_version,regime.metadata.model_version);
   assert.equal(exported.panels.switching.result.metadata.dataset_id,risk.metadata.dataset_id);
   assert.deepEqual(exported.panels.switching.request.weights,optimization.weights);

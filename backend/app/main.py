@@ -7,7 +7,7 @@ from .config import settings
 from .data_engine import UNIVERSE, DataError, dataset_version, dataset_metadata, load_prices, refresh_yahoo, refresh_fred, load_fred, returns
 from .regimes import build_features, fit_hmm_candidates, walk_forward_probabilities
 from .dependencies import covariance_matrix, correlation_network, pca_analysis, rolling_covariance
-from .schemas import Asset, Dashboard, Metric
+from .schemas import Asset, Dashboard, DatasetMetadata, Metric
 from .risk.routes import router as risk_router
 from .portfolio.routes import router as portfolio_router
 from .simulation.routes import router as simulation_router
@@ -72,7 +72,7 @@ def refresh():
 @app.post("/api/data/macro/refresh")
 def refresh_macro(): return refresh_fred(settings.data_dir)
 
-@app.get("/api/datasets/current")
+@app.get("/api/datasets/current", response_model=DatasetMetadata)
 def current_dataset(): return dataset_metadata(settings.data_dir)
 
 @app.get("/api/regimes/hmm")

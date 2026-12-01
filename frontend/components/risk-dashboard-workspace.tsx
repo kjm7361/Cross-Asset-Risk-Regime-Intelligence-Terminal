@@ -163,6 +163,7 @@ export function RiskIntelligenceDashboard({snapshot,onOpen}: {
   function exportResults(format:"json"|"csv") {
     if(!weights)return;
     const exported={schema:"risk-dashboard-v1",exported_at:new Date().toISOString(),git_commit:revision,
+      source_provenance:dataset.data??null,
       configuration:{...config,weights},assumptions:{return_frequency:"daily",rebalancing:"daily"},
       panels:Object.fromEntries(available.map(([name,panel])=>[name,{request:panel.input,received_at:panel.completed,result:panel.data}])),
       unavailable:Object.fromEntries(Object.entries(records).filter(([,panel])=>panel.status!=="ready")
@@ -383,8 +384,9 @@ export function RiskIntelligenceDashboard({snapshot,onOpen}: {
         <dl className="risk-stat-list">
           <div><dt>Current analysis dataset</dt><dd>{rm?.dataset_id??"Unavailable"}</dd></div>
           <div><dt>Source cache dataset</dt><dd>{data.dataset_id}</dd></div><div><dt>Source</dt><dd>{data.source}</dd></div>
-          <div><dt>Common source coverage</dt><dd>{data.common_start} to {data.common_end}</dd></div>
+          <div><dt>Common source coverage</dt><dd>{data.common_start??"Unavailable"} to {data.common_end??"Unavailable"}</dd></div>
           <div><dt>Regime model</dt><dd>{transitions.data?.metadata.model_version??"Unavailable"}</dd></div>
+          <div><dt>Source table SHA-256</dt><dd>{data.dataset_sha256??"Unavailable"}</dd></div>
           <div><dt>Simulation seed</dt><dd>{config.simulationSeed}</dd></div><div><dt>Build Git commit</dt><dd>{revision??"Not supplied by build"}</dd></div>
         </dl>
         <div className="risk-table-scroll"><table className="portfolio-bounds"><thead><tr><th>Panel</th><th>Status</th><th>Result received</th><th>Server calculation time</th></tr></thead>
@@ -392,12 +394,15 @@ export function RiskIntelligenceDashboard({snapshot,onOpen}: {
             const v=panel.data as {metadata?:{calculated_at?:string}}|undefined;
             return <tr key={name}><th>{name}</th><td>{panel.status}</td><td>{panel.completed??"—"}</td><td>{v?.metadata?.calculated_at??"—"}</td></tr>;
           })}</tbody></table></div>
+        {data.software&&<details className="risk-warnings"><summary>Numerical runtime versions</summary><dl className="risk-stat-list">
+          {Object.entries(data.software).map(([name,version])=><div key={name}><dt>{name}</dt><dd>{version}</dd></div>)}
+        </dl></details>}
         <details className="risk-warnings"><summary>Full-precision portfolio configuration</summary><pre>{JSON.stringify({...config,weights},null,2)}</pre></details>
       </>}</Panel>
       <section className="panel risk-panel" aria-label="Research exports"><h2>Export current research</h2>
         <p>{available.length} current result sets. JSON preserves nested records; CSV exports the same numerical fields as path/value rows.</p>
-        <div className="risk-inline"><button type="button" className="portfolio-optimize" onClick={()=>exportResults("json")} disabled={!weights}>
-          <Download size={14}/> Download JSON</button><button type="button" className="portfolio-optimize" onClick={()=>exportResults("csv")} disabled={!weights}>
+        <div className="risk-inline"><button type="button" className="portfolio-optimize" onClick={()=>exportResults("json")} disabled={!weights||dataset.status==="loading"}>
+          <Download size={14}/> Download JSON</button><button type="button" className="portfolio-optimize" onClick={()=>exportResults("csv")} disabled={!weights||dataset.status==="loading"}>
           <Download size={14}/> Download CSV</button></div><p role="status">{exportStatus}</p>
       </section>
     </>}

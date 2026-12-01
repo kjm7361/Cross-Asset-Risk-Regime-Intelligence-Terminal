@@ -70,3 +70,7 @@ Mixed queued-load process peak RSS was 260.6 MB. Direct excess concurrency recei
 ## Numerical agreement
 
 The regular Gaussian, Student-t, independent and moving-block bootstrap, stressed simulation and large Gaussian workload retained identical result digests after removing volatile timing and dataset metadata. The same applies to the six optimization methods, frontier, risk, backtest, covariance, correlation, PCA and the checked deterministic stresses. Regime probability and switching results differed at floating-point roundoff scale under separate process runs. The original seed, chunk ordering and numerical models remain intact. Phase 8 reference tests and held-out cutoff regressions passed.
+
+## Phase 10 repeat run
+
+A three-repetition rerun using the same 5,499-row, 16-ETF cache completed all 25 benchmark workloads without an error. Representative medians were 0.060 ms for repeated price load, 87.719 ms for HMM fitting through its API, 10.449 ms for the 5,000-path Gaussian API, and 124.780 ms for VaR backtesting. This rerun verifies the representative engineering behavior on the local machine. The large and mixed-load comparison above is the Phase 9 measurement.

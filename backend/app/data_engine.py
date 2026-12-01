@@ -1,5 +1,7 @@
 from __future__ import annotations
 import hashlib
+from importlib.metadata import version
+from platform import python_version
 from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
@@ -42,11 +44,15 @@ def returns(prices: pd.DataFrame, log: bool = False) -> pd.DataFrame:
     return get_frame(("returns-v1",log,matrix_key(clean)),
                      lambda: (np.log(clean / clean.shift(1)) if log else clean.pct_change(fill_method=None)).iloc[1:])
 
-def dataset_version(prices: pd.DataFrame, source: str) -> str:
+def dataset_digest(prices: pd.DataFrame, source: str) -> str:
     schema = json.dumps({"source": source, "columns": prices.columns.tolist()},
                         default=str, separators=(",", ":")).encode()
     payload = schema + b"\0" + pd.util.hash_pandas_object(prices, index=True).values.tobytes()
-    return "ds_" + hashlib.sha256(payload).hexdigest()[:12]
+    return hashlib.sha256(payload).hexdigest()
+
+
+def dataset_version(prices: pd.DataFrame, source: str) -> str:
+    return "ds_" + dataset_digest(prices, source)[:12]
 
 def bundled_prices() -> tuple[pd.DataFrame, str]:
     """Deterministic real historical month-end observations (public adjusted-close sample)."""
@@ -176,9 +182,14 @@ def describe_dataset(prices, source, updated):
                     "end": prices[c].last_valid_index().date().isoformat(),
                     "observations": int(prices[c].count()), "missing": int(prices[c].isna().sum())}
                 for c in prices if prices[c].notna().any()}
-    return {"dataset_id": dataset_version(prices, source), "source": source, "updated_at": updated.isoformat(),
-            "coverage": coverage, "model_universe": common, "common_start": aligned.index.min().date().isoformat(),
-            "common_end": aligned.index.max().date().isoformat(), "common_observations": len(aligned),
+    digest = dataset_digest(prices, source)
+    return {"dataset_id": "ds_" + digest[:12], "dataset_sha256": digest,
+            "hash_scheme": "schema-and-indexed-rows-v2",
+            "software": {"python": python_version(),
+                         **{name: version(name) for name in ("numpy","pandas","scipy","scikit-learn","hmmlearn","pyarrow","fastapi")}},
+            "source": source, "updated_at": updated.isoformat(),
+            "coverage": coverage, "model_universe": common, "common_start": aligned.index.min().date().isoformat() if len(aligned) else None,
+            "common_end": aligned.index.max().date().isoformat() if len(aligned) else None, "common_observations": len(aligned),
             "adjustment": "Adjusted close where supplied; Yahoo refresh requests unadjusted payload and selects Adj Close",
             "missing_policy": "No zero fill; model features use complete common-date observations."}
 

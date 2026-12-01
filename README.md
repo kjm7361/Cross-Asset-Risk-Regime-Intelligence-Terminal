@@ -1,6 +1,10 @@
 # Cross-Asset Risk & Regime Intelligence Terminal
 
-A research-oriented platform for studying cross-asset dependence, market states, and portfolio risk. Milestones 1–3 provide a working Next.js terminal, FastAPI quantitative engine, daily-data ingestion, Gaussian HMM research, covariance and PCA analytics, a correlation network, and a quantitative portfolio risk engine.
+A reproducible quantitative research terminal for analyzing cross-asset dependence, market regimes, and portfolio risk. It connects validated mathematical engines to an interactive Next.js interface and preserves the inputs behind each result. The platform supports research and scenario comparison. It does not claim investment performance.
+
+![Risk Intelligence Dashboard rendered from the local ETF cache](docs/screenshots/risk-dashboard.jpg)
+
+[Milestone 3 release report](docs/MILESTONE_3_FINAL_REPORT.md) · [System architecture](docs/SYSTEM_ARCHITECTURE.md) · [API inventory](docs/API_INVENTORY.md) · [Mathematical validation](docs/MATHEMATICAL_VALIDATION_MATRIX.md)
 
 ## Quick start
 
@@ -8,7 +12,7 @@ Requirements: Node 22+, Python 3.11+, and `uv`.
 
 ```bash
 cd backend
-uv sync --extra test --extra research
+uv sync --locked --extra test --extra research
 uv run uvicorn app.main:app --reload
 ```
 
@@ -16,7 +20,7 @@ In a second terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -31,12 +35,26 @@ To fetch current public data, call `POST /api/data/refresh`. The operation reque
 - `data/raw`: reserved for immutable provider payloads; `data/processed` contains ignored local caches.
 - `docs/`: methodology, model, provenance, architecture, and paper-foundation notes.
 
-## Tests and builds
+## Tests, builds, and reproducibility
 
 ```bash
-cd backend && uv run pytest
-cd frontend && npm run build
+cd backend
+uv run pytest -q
+uv run pytest -q tests/test_quantitative_audit.py -k reference_fixture
 ```
+
+```bash
+cd frontend
+node --test tests/dashboard-state.test.mjs
+./node_modules/.bin/tsc --noEmit --strict --incremental false
+NEXT_PUBLIC_GIT_COMMIT="$(git rev-parse HEAD)" npm run build
+```
+
+The [release report](docs/MILESTONE_3_PHASE_10_REPORT.md) records the verified workflows and exact results. The [performance suite](docs/PERFORMANCE_BENCHMARKS.md) reports measured cold and warm workloads.
+
+For deployments with Docker Compose, build with `NEXT_PUBLIC_GIT_COMMIT="$(git rev-parse HEAD)" docker compose up --build`. The frontend defaults to `localhost:3000` and the backend to `localhost:8000`. Use [.env.example](.env.example) for relevant settings. Compose mounts `./data` for the cache and saved stress scenarios. Local jobs and cache entries expire or disappear on process restart. The APIs are designed for a trusted local environment.
+
+For reproducible calculations, preserve the exported request, dataset SHA-256, cutoff, numerical runtime versions, seed, quantities and revision. Keep the original price files and macro cache separately under applicable provider terms. The source table hash identifies the loaded cache. Each endpoint's dataset ID identifies its filtered input when applicable. Git build metadata is present when supplied at build time. Original vendor vintages and exact publication timestamps are unavailable.
 
 ## Market-regime research
 
@@ -62,7 +80,7 @@ Open **Monte Carlo Simulation** from the sidebar or use **Simulate allocation** 
 
 The simulator requires at least 20 complete daily return observations from the historical cache. The bundled monthly sample remains available for earlier analytics. Use **Calibration through** for point-in-time scenarios. Sampling intervals describe precision conditional on the fitted model.
 
-The validated POST routes under `/api/simulation` are `/run`, `/compare`, `/distributions`, `/paths`, and `/convergence`. Results contain bounded summaries, seed, calibration details, and execution time. See the [mathematical models](docs/MATHEMATICAL_MODELS.md) and [Phase 4 report](docs/MILESTONE_3_PHASE_4_REPORT.md).
+The validated POST routes under `/api/simulation` are `/run`, `/compare`, `/distributions`, `/paths`, and `/convergence`. Results contain bounded summaries, seed, calibration details, and execution time. See the [mathematical models](docs/MATHEMATICAL_MODELS.md), [Phase 4 report](docs/MILESTONE_3_PHASE_4_REPORT.md), and [Monte Carlo screenshot](docs/screenshots/monte-carlo-dashboard.jpg).
 
 ## Stress Testing Laboratory
 
@@ -86,9 +104,7 @@ See the [dashboard architecture](docs/ARCHITECTURE.md#risk-intelligence-dashboar
 
 ## Research roadmap
 
-1. Add GMM and Markov-switching comparison models.
-2. Add durable asynchronous experiments with locked test sets and block-bootstrap intervals.
-3. Add scenario sensitivity models and research exports.
+[Milestone 4 proposes a locked walk-forward comparison](docs/MILESTONE_4_RESEARCH_PLAN.md) of regime-aware and conventional allocations. The [development tracker](docs/DEVELOPMENT_CHECKLIST.md) preserves the eight-milestone scope. The [multi-agent integration plan](docs/MULTI_AGENT_INTEGRATION_PLAN.md) is proposed work and documents existing tool and trace contracts.
 
 ### Proposed research milestones
 
