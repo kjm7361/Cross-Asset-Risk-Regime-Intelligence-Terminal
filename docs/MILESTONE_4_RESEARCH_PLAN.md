@@ -1,21 +1,18 @@
-# Milestone 4 proposed research plan
+# Milestone 4 research plan
 
-## Research question
+**Central question:** Do regime-conditioned covariance estimation and portfolio allocation methods improve out-of-sample risk-adjusted performance and risk forecasting compared with conventional allocation methods across asset classes?
 
-Do regime-aware covariance estimation and portfolio allocation improve out-of-sample risk-adjusted performance relative to conventional portfolios across asset classes? The primary comparison is net Sharpe against rolling shrinkage minimum variance. Secondary comparisons address realized volatility, drawdown, Expected Shortfall, turnover, and covariance calibration. The null is no improvement in paired net performance. Any superiority claim requires locked-sample evidence and prespecified inference.
+The primary confirmatory comparison is R3 predictive-mixture minimum variance against E rolling Ledoit–Wolf minimum variance, measured by the difference in paired net Sharpe ratios. An advantage remains an empirical question. Model complexity, turnover, transaction costs and state support can offset gains. The frozen specification and dataset coverage are recorded in the [machine-readable design](../research/configs/m4-phase1-design-v1.json).
 
-## Data and locked design
+- [Hypotheses](RESEARCH_HYPOTHESES.md) defines one primary outcome and four secondary contrasts.
+- [Data protocol](RESEARCH_DATA_PROTOCOL.md) records the 16 ETFs, the primary 11, and the observed history and data limits.
+- [Benchmark and candidate strategies](BENCHMARK_STRATEGIES.md) specifies the conventional comparators and six regime-aware strategies.
+- [Experimental protocol](EXPERIMENTAL_PROTOCOL.md) fixes delayed fills, drifted holdings, costs, candidate search and ablations.
+- [Statistical plan](STATISTICAL_EVALUATION_PLAN.md) fixes loss functions, dependence-aware inference, minimum sample sizes and economic significance.
+- [Locked-test policy](LOCKED_TEST_POLICY.md) defines date boundaries and authorization. The historical candidate was previously visible. An independently held unseen or prospective sample is required before making a fresh confirmatory claim.
+- [Literature framework](RESEARCH_LITERATURE_FRAMEWORK.md) links the supporting scholarship.
+- [Phase 1 report](MILESTONE_4_PHASE_1_REPORT.md) documents implementation scope and verification.
 
-Freeze daily adjusted-close ETF inputs, shared date calendars, inception masks, dataset digest, package versions and Git revision before model selection. Predefine the common eligible universe using coverage rules independent of results. Specify a shorter common-inception sample and a separate broader-universe sensitivity run when valid. Exclude proxies with insufficient data rather than backfilling prices. The currently available data lack original vendor vintages, which limits the point-in-time interpretation.
+Phase 2 will prepare and physically separate the data. Phase 3 will implement the walk-forward runner. Later phases will implement costs, statistical evaluation, ablations and the experiment laboratory. No locked experiment is part of Phase 1.
 
-A proposed split, subject only to coverage and prespecification checks, is training through 2017, validation during 2018–2021, and a locked test beginning in 2022. This historical period has already been explored in application development, so any claim of a genuinely untouched test must use an independently held unseen or prospective period. Hold the final end date fixed before evaluation. Choose model states, expected return method, lookbacks, estimator, shrinkage and transaction costs solely using training and validation. Any changes after opening results require a fresh test partition and a recorded protocol change.
-
-## Walk-forward protocol
-
-- Use a fixed monthly rebalance schedule with decisions at available close information and fills no earlier than the next eligible session. Save actual dates, data cutoffs, priors, filtered probabilities, fits and constrained weights. Use no smoothed probabilities for decisions.
-- Compare static equal weight and constrained static minimum variance, rolling sample covariance, rolling Ledoit–Wolf, and regime-aware hard, weighted, and predictive mixture covariance under identical portfolio constraints.
-- Use a prespecified gross series and a net series with one-way turnover costs of 10 bps as the primary example. Vary costs and rebalance frequency only in labeled sensitivity analyses. Evaluate drifted holdings, turnover, coverage and feasible fallback behavior.
-- Evaluate realized net Sharpe, return, volatility, drawdown, ES and turnover. Assess covariance forecasts with one-period portfolio variance error and a prespecified multivariate loss on consistent observations. Compare allocations under frozen expected returns, then ablate regime information, mixture means, shrinkage and turnover controls.
-- Use paired block-bootstrap confidence intervals with block length chosen outside the locked sample. Predefine the primary comparison and adjust secondary inference for multiple comparisons. Report both effect sizes and uncertainty. Preserve paired time dependence and document low power and structural nonstationarity.
-
-Version the data, split specification, execution timing, assumptions, benchmark definitions, seeds, software lockfiles and analysis code. Export each decision and forecast alongside subsequent realized outcomes. No locked-test result or research performance claim is part of Phase 10.
+Future agents can explain versioned manifests, request allowed quantitative calculations, and critique completed authorized results. Preserve experiment and request/job links from Phase 9. The future registry must keep locked empirical returns and private agent-evaluation keys outside model selection tools. Milestones 6–8 remain separate proposed work. See the [multi-agent integration plan](MULTI_AGENT_INTEGRATION_PLAN.md).
