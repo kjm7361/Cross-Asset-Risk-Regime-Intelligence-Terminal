@@ -22,7 +22,7 @@ app.include_router(simulation_router)
 app.include_router(stress_router)
 app.include_router(regime_risk_router)
 app.include_router(risk_dashboard_router)
-app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","), allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","), allow_methods=["*"], allow_headers=["*"], expose_headers=["X-Request-ID"])
 
 @app.exception_handler(DataError)
 async def data_error(_, exc):
@@ -134,3 +134,7 @@ def network(window: int=Query(60,ge=10,le=1000), threshold: float=Query(.4,ge=0,
     result=correlation_network(prices,window,threshold,method)
     result["dataset_id"]=dataset_version(prices,source); result["as_of"]=prices.index[-1].date().isoformat(); return result
 
+
+
+from .execution.routes import install as install_execution
+install_execution(app)

@@ -21,7 +21,15 @@ ws.addEventListener('message', ({data}) => {
   const message = JSON.parse(data);
   if (message.method === 'Network.requestWillBeSent') {
     const req = message.params.request;
-    if (req.method === 'POST' && req.postData) requests.push([new URL(req.url).pathname, JSON.parse(req.postData)]);
+    if (req.method === 'POST' && req.postData) {
+      const path=new URL(req.url).pathname;
+      const body=JSON.parse(req.postData);
+      requests.push([path,body]);
+      if(path==="/api/jobs"){
+        const direct={"simulation.run":"/api/simulation/run","regime.simulate":"/api/regime-risk/simulate","stress.compare":"/api/stress/compare"};
+        if(direct[body.operation])requests.push([direct[body.operation],body.configuration]);
+      }
+    }
   }
   if (!message.id) return;
   const [resolve, reject] = pending.get(message.id);
@@ -113,9 +121,17 @@ try {
   await until(includes("observations ·"));
   assert.equal(latest("/api/simulation/run"),undefined);
   await click("Monte Carlo");
+  await setField("Risk horizon (trading days)","input","252");
+  await setField("Simulation paths","input","100000");
+  await click("Run simulation");
+  await click("Cancel portfolio monte carlo");
+  await until(includes("Calculation cancelled."));
+  await setField("Risk horizon (trading days)","input","5");
   await setField("Simulation paths","input","1000");
   await click("Run simulation");
   await until(chart("Monte Carlo portfolio losses"));
+  assert.equal(latest("/api/jobs").operation,"simulation.run");
+  assert.ok(await evaluate(includes("Execution ")));
   assert.deepEqual(latest("/api/simulation/run").weights,optimization.weights);
   const mc=await response("/api/simulation/run",latest("/api/simulation/run"));
   assert.equal(await evaluate(metric("Probability of loss")),`${(mc.metrics.loss_probability.estimate*100).toFixed(2)}%`);

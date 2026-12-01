@@ -5,6 +5,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import json
+import os
+from tempfile import NamedTemporaryFile
+from .execution.cache import Cache
+from .execution.matrices import get_frame, get_json, matrix_key
 
 UNIVERSE = {
     "SPY": ("US Large-Cap Equity", "Equities"), "QQQ": ("US Growth Equity", "Equities"),
@@ -35,7 +39,8 @@ def validate_prices(df: pd.DataFrame) -> pd.DataFrame:
 
 def returns(prices: pd.DataFrame, log: bool = False) -> pd.DataFrame:
     clean = validate_prices(prices)
-    return (np.log(clean / clean.shift(1)) if log else clean.pct_change(fill_method=None)).iloc[1:]
+    return get_frame(("returns-v1",log,matrix_key(clean)),
+                     lambda: (np.log(clean / clean.shift(1)) if log else clean.pct_change(fill_method=None)).iloc[1:])
 
 def dataset_version(prices: pd.DataFrame, source: str) -> str:
     schema = json.dumps({"source": source, "columns": prices.columns.tolist()},
@@ -48,12 +53,94 @@ def bundled_prices() -> tuple[pd.DataFrame, str]:
     path = Path(__file__).with_name("sample_prices.csv")
     return validate_prices(pd.read_csv(path, index_col="date", parse_dates=True)), "Bundled historical sample (Yahoo Finance adjusted close; refresh for current data)"
 
-def load_prices(data_dir: Path) -> tuple[pd.DataFrame, str, datetime]:
+PRICE_CACHE = Cache(16_000_000, ttl=600, max_entries=24)
+
+
+def file_identity(path):
+    try:
+        stat = path.stat()
+        return str(path.resolve()), stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+    except FileNotFoundError:
+        return str(path.resolve()), None
+
+
+FINGERPRINT_CACHE = Cache(4096, ttl=600, max_entries=32)
+
+
+def content_identity(path):
+    stamp = file_identity(path)
+    if stamp[1] is None:
+        return stamp, None
+    def digest():
+        with path.open("rb") as stream:
+            value = hashlib.file_digest(stream,"sha256").hexdigest()
+        if stamp != file_identity(path):
+            raise DataError("dataset changed while fingerprinting; retry")
+        return value
+    value, _ = FINGERPRINT_CACHE.get(stamp,digest,len)
+    return stamp,value
+
+
+def dataset_identity(data_dir):
+    return tuple(content_identity(path) for path in (
+        data_dir/"processed"/"prices.parquet", data_dir/"processed"/"fred_macro.parquet",
+        Path(__file__).with_name("sample_prices.csv")))
+
+
+def load_prices(data_dir: Path, *, columns=None, through=None) -> tuple[pd.DataFrame, str, datetime]:
     cache = data_dir / "processed" / "prices.parquet"
-    if cache.exists():
-        return validate_prices(pd.read_parquet(cache)), "Yahoo Finance adjusted close (local cache)", datetime.fromtimestamp(cache.stat().st_mtime, timezone.utc)
-    frame, source = bundled_prices()
-    return frame, source, datetime.now(timezone.utc)
+    bundled = Path(__file__).with_name("sample_prices.csv")
+    identity = file_identity(cache)
+    selected = tuple(columns) if columns is not None else None
+    cutoff = pd.Timestamp(through) if through is not None else None
+    if cutoff is not None and cutoff.tzinfo is not None:
+        cutoff = cutoff.tz_convert("UTC").tz_localize(None)
+
+    def read():
+        if identity[1] is not None:
+            filters = None
+            if cutoff is not None:
+                import pyarrow as pa
+                import pyarrow.parquet as pq
+                schema = pq.ParquetFile(cache).schema_arrow
+                indices = (schema.pandas_metadata or {}).get("index_columns", [])
+                if len(indices)==1 and isinstance(indices[0],str):
+                    field = schema.field(indices[0])
+                    if pa.types.is_timestamp(field.type):
+                        limit = cutoff.normalize()+pd.Timedelta(days=1)
+                        if field.type.tz:
+                            limit = limit.tz_localize("UTC").tz_convert(field.type.tz)
+                        filters = [(field.name,"<",limit)]
+            raw = pd.read_parquet(cache,columns=selected,filters=filters)
+            frame = validate_prices(raw) if not raw.empty else raw
+            source = "Yahoo Finance adjusted close (local cache)"
+            updated = datetime.fromtimestamp(identity[3]/1e9, timezone.utc)
+            if file_identity(cache) != identity:
+                raise DataError("price cache changed during reading; retry")
+        else:
+            frame, source = bundled_prices()
+            if selected is not None:
+                frame = frame[list(selected)]
+            updated = datetime.fromtimestamp(bundled.stat().st_mtime, timezone.utc)
+        if cutoff is not None:
+            frame = frame.loc[:cutoff]
+        return frame, source, updated
+
+    (frame, source, updated), _ = PRICE_CACHE.get(
+        (identity, file_identity(bundled) if identity[1] is None else None, selected, cutoff),
+        read, lambda result: int(result[0].memory_usage(deep=True).sum()))
+    return frame.copy(deep=True), source, updated
+
+
+def write_parquet(frame, target):
+    with NamedTemporaryFile(dir=target.parent,suffix=".parquet",delete=False) as temporary:
+        staged = Path(temporary.name)
+    try:
+        frame.to_parquet(staged)
+        os.replace(staged,target)
+    finally:
+        staged.unlink(missing_ok=True)
+
 
 def refresh_yahoo(data_dir: Path, start: str = "2005-01-01") -> tuple[str, int]:
     import yfinance as yf
@@ -65,7 +152,7 @@ def refresh_yahoo(data_dir: Path, start: str = "2005-01-01") -> tuple[str, int]:
     prices = validate_prices(raw[field])
     target = data_dir / "processed" / "prices.parquet"
     target.parent.mkdir(parents=True, exist_ok=True)
-    prices.to_parquet(target)
+    write_parquet(prices,target)
     coverage = {c: {"start": prices[c].first_valid_index().date().isoformat() if prices[c].notna().any() else None,
                     "end": prices[c].last_valid_index().date().isoformat() if prices[c].notna().any() else None,
                     "observations": int(prices[c].count()), "missing": int(prices[c].isna().sum())} for c in prices}
@@ -78,6 +165,11 @@ def refresh_yahoo(data_dir: Path, start: str = "2005-01-01") -> tuple[str, int]:
 
 def dataset_metadata(data_dir: Path) -> dict:
     prices, source, updated = load_prices(data_dir)
+    return get_json(("dataset-metadata-v1", source, updated, matrix_key(prices)),
+                    lambda: describe_dataset(prices, source, updated))
+
+
+def describe_dataset(prices, source, updated):
     common = [c for c in ["SPY", "IEF", "LQD", "HYG", "SHY"] if c in prices]
     aligned = prices[common].dropna() if common else prices.dropna(axis=1, how="all")
     coverage = {c: {"start": prices[c].first_valid_index().date().isoformat(),
@@ -97,7 +189,7 @@ def refresh_fred(data_dir: Path, start: str="2005-01-01") -> dict:
         frame=pd.read_csv(url,index_col=0,parse_dates=True,na_values=".").rename(columns={code:name})
         frames.append(frame)
     macro=pd.concat(frames,axis=1).sort_index().dropna(how="all")
-    target=data_dir/"processed"/"fred_macro.parquet"; target.parent.mkdir(parents=True,exist_ok=True); macro.to_parquet(target)
+    target=data_dir/"processed"/"fred_macro.parquet"; target.parent.mkdir(parents=True,exist_ok=True); write_parquet(macro,target)
     meta={"source":"Federal Reserve Bank of St. Louis FRED","series":series,"retrieved_at":datetime.now(timezone.utc).isoformat(),
           "start":macro.index.min().date().isoformat(),"end":macro.index.max().date().isoformat(),"observations":len(macro),
           "dataset_id":dataset_version(macro,"fred")}
@@ -105,5 +197,16 @@ def refresh_fred(data_dir: Path, start: str="2005-01-01") -> dict:
 
 def load_fred(data_dir: Path) -> pd.DataFrame | None:
     path=data_dir/"processed"/"fred_macro.parquet"
-    return pd.read_parquet(path) if path.exists() else None
+    stamp = file_identity(path)
+    if stamp[1] is None:
+        return None
+
+    def read():
+        frame = pd.read_parquet(path)
+        if file_identity(path) != stamp:
+            raise DataError("macro cache changed during reading; retry")
+        return frame
+
+    frame, _ = PRICE_CACHE.get(("macro-v1",stamp),read,lambda table:int(table.memory_usage(deep=True).sum()))
+    return frame.copy(deep=True)
 

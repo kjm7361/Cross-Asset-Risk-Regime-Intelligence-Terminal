@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.stats import binom, kurtosis, skew
 
-from ..risk.tail import CONFIDENCES, empirical_tail
+from ..risk.tail import CONFIDENCES, uniform_sorted_tail
 
 PERCENTILES = (1, 5, 25, 50, 75, 95, 99)
 Z95 = 1.959963984540054
@@ -25,9 +25,9 @@ def normal_estimate(value, se):
 
 def tail(losses, confidence, ordered=None):
     alpha = 1-confidence
-    var, es = empirical_tail(losses, np.full(len(losses), 1/len(losses)), alpha)
     if ordered is None:
         ordered = np.sort(losses)
+    var, es = uniform_sorted_tail(ordered, alpha)
     # The ES influence function has the same variance as the scaled positive excess.
     excess = np.maximum(losses-var, 0) / alpha
     se = float(excess.std(ddof=1) / np.sqrt(len(losses)))
@@ -83,7 +83,7 @@ def diagnostics(returns, terminal_wealth, drawdowns, request):
                      "terminal_values": histogram(values), "maximum_drawdown": histogram(drawdowns)}
     sensitivity = {}
     for confidence in CONFIDENCES:
-        point_var, point_es = empirical_tail(losses, np.full(n, 1/n), 1-confidence)
+        point_var, point_es = uniform_sorted_tail(ordered, 1-confidence)
         sensitivity[str(confidence)] = {"var": point_var, "expected_shortfall": point_es}
     return metrics, distributions, sensitivity
 

@@ -4,9 +4,14 @@ import pandas as pd
 from sklearn.covariance import LedoitWolf
 from sklearn.decomposition import PCA
 from .data_engine import returns, UNIVERSE
+from .execution.matrices import get_frame, get_json, matrix_key
 
 def covariance_matrix(r: pd.DataFrame, method: str="sample", span: int=60) -> pd.DataFrame:
-    x=r.dropna()
+    x = r.dropna()
+    return get_frame(("covariance-v1",method,span,matrix_key(x)),lambda: complete_covariance(x,method,span))
+
+
+def complete_covariance(x, method, span):
     if len(x)<2: raise ValueError("insufficient complete observations")
     if method=="sample": cov=x.cov()
     elif method=="ewma":
@@ -22,7 +27,11 @@ def rolling_covariance(r: pd.DataFrame, asset_a: str, asset_b: str, window: int=
     return r[asset_a].rolling(window,min_periods=window).cov(r[asset_b]).dropna()
 
 def pca_analysis(r: pd.DataFrame) -> dict:
-    x=r.dropna()
+    x = r.dropna()
+    return get_json(("pca-v1",matrix_key(x)),lambda: complete_pca(x))
+
+
+def complete_pca(x):
     if len(x)<2: raise ValueError("insufficient complete observations")
     standardized=(x-x.mean())/x.std(ddof=1).replace(0,np.nan)
     standardized=standardized.dropna(axis=1)
@@ -35,7 +44,8 @@ def pca_analysis(r: pd.DataFrame) -> dict:
 
 def correlation_network(prices: pd.DataFrame, window: int=60, threshold: float=.4, method: str="pearson") -> dict:
     r=returns(prices).tail(window).dropna(axis=1,thresh=max(3,window//2))
-    corr=r.corr(method=method,min_periods=max(3,window//2)).clip(-1, 1)
+    corr=get_frame(("correlation-v1",method,window,matrix_key(r)),
+                   lambda:r.corr(method=method,min_periods=max(3,window//2)).clip(-1, 1))
     from .analytics import periods_per_year
     annualization = periods_per_year(r.index)
     nodes=[]

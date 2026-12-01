@@ -1,5 +1,6 @@
 "use client";
 
+import {jobEndpoint} from "../lib/analytics-jobs";
 import {useState} from "react";
 import {Activity,ArrowUpRight,Download} from "lucide-react";
 import type {PortfolioAsset} from "../lib/api";
@@ -31,11 +32,11 @@ const loaders = {
   regimeRisk:endpoint<RiskResult>("/api/regime-risk/risk"),
   regimeCovariance:endpoint<CovarianceResult>("/api/regime-risk/covariance"),
   regimeAllocation:endpoint<AllocationResult>("/api/regime-risk/optimize"),
-  simulation:endpoint<SimulationResult>("/api/simulation/run"),
-  switching:endpoint<SwitchingResult>("/api/regime-risk/simulate"),
+  simulation:jobEndpoint<SimulationResult>("simulation.run"),
+  switching:jobEndpoint<SwitchingResult>("regime.simulate"),
   factor:endpoint<FactorAnalysis>("/api/stress/factors"),
   coverage:endpoint<CoverageCatalog>("/api/stress/historical/coverage"),
-  stress:endpoint<ComparisonResult>("/api/stress/compare"),
+  stress:jobEndpoint<ComparisonResult>("stress.compare"),
   stressedCovariance:endpoint<StressCovariance>("/api/stress/covariance"),
   reverse:endpoint<ReverseResult>("/api/stress/reverse"),
 };

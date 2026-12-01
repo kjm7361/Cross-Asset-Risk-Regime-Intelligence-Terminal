@@ -1,20 +1,41 @@
 services:
   db:
     image: postgres:16-alpine
+    profiles: ["optional-db"]
     environment:
       POSTGRES_DB: cross_asset
       POSTGRES_USER: quant
-      POSTGRES_PASSWORD: local_only
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     ports: ["5432:5432"]
     volumes: [postgres_data:/var/lib/postgresql/data]
   backend:
     build: ./backend
     ports: ["8000:8000"]
     volumes: [./data:/app/data]
+    environment:
+      ANALYTICS_WORKERS: ${ANALYTICS_WORKERS:-2}
+      ANALYTICS_QUEUE: ${ANALYTICS_QUEUE:-8}
+      ANALYTICS_CACHE_BYTES: ${ANALYTICS_CACHE_BYTES:-32000000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
   frontend:
-    build: ./frontend
-    environment: [NEXT_PUBLIC_API_URL=http://localhost:8000]
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
     ports: ["3000:3000"]
-    depends_on: [backend]
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
 volumes: {postgres_data: {}}
 

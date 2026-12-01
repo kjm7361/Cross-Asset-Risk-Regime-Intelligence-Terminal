@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+from ..execution.matrices import get_frame, matrix_key
 
 
 def validate_weights(weights: dict[str, float]) -> dict[str, float]:
@@ -60,7 +61,8 @@ def prepare_returns(prices: pd.DataFrame, assets: set[str], requested: str) -> t
             x = x.resample(rule).agg(lambda column: column.iloc[-1] if len(column) else np.nan)
             # Only calendar bins knowable by the final recorded quote are included.
             x = x.loc[:prices.index[-1]]
-    return x.pct_change(fill_method=None).iloc[1:], frequency, annual[frequency]
+    key = ("scheduled-returns-v1",frequency,matrix_key(x))
+    return get_frame(key,lambda:x.pct_change(fill_method=None).iloc[1:]), frequency, annual[frequency]
 
 
 def weighted_returns(returns: pd.DataFrame, weights: dict[str, float]) -> pd.Series:

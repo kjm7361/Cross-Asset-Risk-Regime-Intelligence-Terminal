@@ -54,7 +54,14 @@ export function Panel<T>({title,topic,panel,method,children,controls,waiting}: {
     <div className="risk-panel-head"><div>{topic&&<small>{topic}</small>}<h2 id={id}>{title}</h2></div><Methodology spec={method}/></div>
     {controls}
     {panel.status==="ready"&&panel.data!==undefined&&children(panel.data)}
-    {panel.status==="loading"&&<p className="risk-message" role="status">Calculating {title.toLowerCase()}…</p>}
+    {panel.status==="loading"&&<p className="risk-message" role="status">{panel.job?.cancel_requested?
+      "Cancellation requested. A running calculation may still be finishing.":
+      panel.job?.deadline_exceeded?"Deadline exceeded. Waiting for the calculation to stop.":
+      panel.job?.status==="queued"?"Queued for analytical capacity…":
+      panel.job?.status==="running"?"Running on an analytical worker…":`Calculating ${title.toLowerCase()}…`}</p>}
+    {panel.cancel&&<button type="button" className="portfolio-optimize" onClick={panel.cancel}
+      disabled={panel.job?.cancel_requested}>Cancel {title.toLowerCase()}</button>}
+    {panel.job?.execution_ms!=null&&<p className="risk-timestamp">Execution {num(panel.job.execution_ms,0)} ms</p>}
     {panel.status==="idle"&&<p className="risk-message">{waiting??"Waiting for a valid portfolio configuration."}</p>}
     {panel.status==="stale"&&<p className="risk-message" role="status">Settings changed. Run this panel again to calculate current results.</p>}
     {panel.status==="error"&&<div className="risk-message" role="alert"><p>{panel.error}</p>

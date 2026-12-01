@@ -1,5 +1,7 @@
 from __future__ import annotations
-from dataclasses import dataclass
+from hashlib import sha256
+import pickle
+from .execution.cache import Cache
 import numpy as np
 import pandas as pd
 from scipy.special import logsumexp
@@ -83,9 +85,20 @@ def state_interpretations(features: pd.DataFrame, states: np.ndarray, n_states: 
         else: row["interpretation"]="Intermediate state"
     return sorted(rows,key=lambda x:x["state"])
 
+HMM_CACHE = Cache(4_000_000, ttl=600, max_entries=64)
+
+
 def fit_gaussian_hmm(x, states: int, seed: int, *, iterations: int = 300) -> GaussianHMM:
-    return GaussianHMM(n_components=states, covariance_type="full", n_iter=iterations, tol=1e-4,
-                       random_state=seed, min_covar=1e-5, implementation="log").fit(x)
+    key = ("gaussian-hmm-full-v1", x.shape, x.dtype.str, x.strides, sha256(x.tobytes()).digest(), states, seed, iterations)
+
+    def fit():
+        model = GaussianHMM(n_components=states, covariance_type="full", n_iter=iterations, tol=1e-4,
+                            random_state=seed, min_covar=1e-5, implementation="log").fit(x)
+        return pickle.dumps(model)
+
+    # Bytes are produced by this process only. Each caller receives an isolated estimator.
+    result, _ = HMM_CACHE.get(key, fit, len)
+    return pickle.loads(result)
 
 
 def fit_hmm_candidates(features: pd.DataFrame, states=(2,3,4,5), seed: int=42, train_fraction: float=.75) -> dict:

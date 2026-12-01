@@ -29,4 +29,6 @@ def portfolio_paths(returns, weights, rebalance_interval=None):
 
 def maximum_drawdowns(wealth):
     peak = np.maximum.accumulate(np.maximum(wealth, 1.), axis=1)
-    return np.max(1 - wealth/peak, axis=1)
+    np.divide(wealth, peak, out=peak)
+    np.subtract(1, peak, out=peak)
+    return np.max(peak, axis=1)

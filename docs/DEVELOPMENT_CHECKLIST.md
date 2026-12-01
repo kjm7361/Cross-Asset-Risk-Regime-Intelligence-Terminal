@@ -53,6 +53,15 @@
   - [x] Document reproducible benchmarks, remaining data-vintage limitations, and held-out evaluation handling.
   - [x] Complete final acceptance review of all 21 families and validate seven numerical references plus four public critique fixtures.
 
+
+- [x] Phase 9 · Performance and Backend Engineering
+  - [x] Benchmark repeated and cleared-cache performance against the verified Phase 8 checkout, including the 100,000-path workload and concurrent load.
+  - [x] Add versioned caches, bounded analytical jobs, execution tracing and typed quantitative tool descriptors.
+  - [x] Verify cancellation, cache isolation, fixed-seed results, independent benchmarks and representative browser workflows.
+  - [x] Pass 216 backend tests, five frontend tests, strict TypeScript and production build.
+  - [x] Validate Compose configuration and locked dependencies. Record that container execution is unavailable locally.
+- [ ] Phase 10 · Final Verification and Documentation
+
 ## Forward roadmap
 
 - [ ] Milestone 4 · Comparative Out-of-Sample Research
@@ -64,4 +73,4 @@
 - [ ] Milestone 7 · Agent Evaluation and Benchmarking
 - [ ] Milestone 8 · Research Paper and Experimental Results
 
-[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md) · [Phase 6 report](MILESTONE_3_PHASE_6_REPORT.md) · [Phase 7 report](MILESTONE_3_PHASE_7_REPORT.md) · [Phase 8 report](MILESTONE_3_PHASE_8_REPORT.md)
+[Phase 3 implementation report](MILESTONE_3_PHASE_3_REPORT.md) · [Portfolio integration report](MILESTONE_3_PORTFOLIO_INTEGRATION_REPORT.md) · [Phase 4 report](MILESTONE_3_PHASE_4_REPORT.md) · [Phase 5 report](MILESTONE_3_PHASE_5_REPORT.md) · [Phase 6 report](MILESTONE_3_PHASE_6_REPORT.md) · [Phase 7 report](MILESTONE_3_PHASE_7_REPORT.md) · [Phase 8 report](MILESTONE_3_PHASE_8_REPORT.md) · [Phase 9 report](MILESTONE_3_PHASE_9_REPORT.md)

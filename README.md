@@ -111,3 +111,9 @@ The roadmap is informed by the LLM-agent evaluation research with Professor Yuba
 | 6 | Proposed multi-agent research architecture |
 | 7 | Proposed agent evaluation and benchmarking |
 | 8 | Proposed research paper and experimental results |
+
+## Asynchronous analytics
+
+Risk Intelligence Dashboard simulation and comparison panels submit bounded jobs. Running cancellation is displayed as pending until the worker exits. Direct analytical endpoints remain available. Inspect the typed tool registry at `/api/tools` and local execution diagnostics at `/api/execution/diagnostics`. Jobs and caches are temporary per backend process. The Docker data volume retains market data and persisted stress configurations.
+
+The Compose backend starts with a health check, bounded workers and locked Python dependencies. The frontend uses the configured `NEXT_PUBLIC_API_URL` at build time. The standalone PostgreSQL service is available through the optional Compose profile and requires a password provided via the environment. See [Phase 9 report](docs/MILESTONE_3_PHASE_9_REPORT.md) and [execution configuration](docs/EXECUTION_TRACING.md).
