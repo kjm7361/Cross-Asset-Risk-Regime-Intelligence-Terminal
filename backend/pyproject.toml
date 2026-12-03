@@ -9,7 +9,12 @@ dependencies = [
   , "requests>=2.32,<3"
 ]
 [project.optional-dependencies]
-research = ["hmmlearn>=0.3,<1", "statsmodels>=0.14,<1", "cvxpy>=1.6,<2"]
+research = [
+    "hmmlearn>=0.3,<1",
+    "statsmodels>=0.14,<1",
+    "cvxpy>=1.6,<2",
+    "exchange-calendars>=4.11,<5",
+]
 test = ["pytest>=8,<9", "httpx>=0.28,<1"]
 [tool.pytest.ini_options]
 pythonpath = ["."]

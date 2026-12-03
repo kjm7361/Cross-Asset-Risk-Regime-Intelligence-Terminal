@@ -19,3 +19,9 @@ This is procedural isolation and configuration validation. The local repository 
 ## Research records
 
 The design includes experiment UUID, hypothesis and strategy IDs, dataset/version hash, split, plan hash, Git revision, actual model settings, seed, time, duration, software, metrics, warnings, artifacts, and request/job/approval relationships. The temporary ledger only validates record linkage and rejects duplicate experiment UUIDs within its lifetime. Durable storage, audit approval authentication and execution remain future work. Phase 9 request and job traces supply correlation and timing keys without exposing locked outcomes.
+
+## Phase 2 enforcement
+
+Training and validation Parquet artifacts are physically separate from the quarantined file. The research reader requires a matching snapshot and protocol hash, split ID, stated purpose and explicit cutoff. Decision reads end no later than validation, and the separate validation outcome interface additionally checks the fill and outcome interval. This phase supplies no final evaluator or public research-data route. Protected market series may still exist in the underlying application cache or other data sources. Filesystem separation and input checks are procedural safeguards. Independent custody and authorization remain necessary for a new confirmatory holdout.
+
+The primary research model excludes FRED. An optional filter for future research requires timezone-aware release and vintage timestamps and selects the latest eligible vintage for each reference date. Latest-vintage application caches cannot satisfy that contract.

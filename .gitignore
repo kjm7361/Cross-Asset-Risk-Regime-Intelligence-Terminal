@@ -11,3 +11,5 @@ data/processed/*
 *.db
 *.parquet
 
+
+data/research/
