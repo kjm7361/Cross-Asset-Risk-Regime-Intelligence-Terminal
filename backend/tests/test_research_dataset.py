@@ -94,6 +94,21 @@ def test_eligibility_requires_adjacent_history_and_current_quote():
     assert mask.SPY.tolist()==[False,False,False,False,False,True,True,False]
 
 
+def test_decision_requires_shared_history_across_eligible_assets(prices,tmp_path):
+    values = prices.copy()
+    prefix = values.loc[:pd.Timestamp(CUTOFF)]
+    values.loc[prefix.index[-60:-50], "SPY"] = np.nan
+    values.loc[prefix.index[-30:-20], "IEF"] = np.nan
+    _,_,reader,access = frozen(values,tmp_path)
+    universe = reader.plan.universe
+    for name in ("primary", "extended"):
+        assets = getattr(universe, name)
+        mask = eligible_mask(values.loc[:pd.Timestamp(CUTOFF)], assets,
+                             universe.min_complete_returns, universe.min_predecision_completeness)
+        assert mask.iloc[-1].all()
+        assert reader.decision(as_of=CUTOFF, universe=name, **access).eligible_assets == ()
+
+
 def test_provider_validation_and_bounded_retry(tmp_path):
     index=pd.date_range("2020-01-02",periods=4)
     bars=pd.DataFrame({field:np.arange(1,5,dtype=float) for field in FIELDS},index=index)

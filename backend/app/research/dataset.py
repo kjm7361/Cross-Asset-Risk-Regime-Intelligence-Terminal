@@ -243,6 +243,12 @@ class ResearchReader:
         eligible=tuple(t for t in assets if mask.iloc[-1][t])
         if universe=="primary" and eligible!=assets:
             eligible=()
+        if eligible:
+            joint_quotes = prices[list(eligible)].where(prices[list(eligible)].notna().all(axis=1), axis=0)
+            common_mask = eligible_mask(joint_quotes, eligible, self.plan.universe.min_complete_returns,
+                                        self.plan.universe.min_predecision_completeness)
+            if not common_mask.iloc[-1].all():
+                eligible=()
         def returns(log):
             matrix=get_frame((self.manifest.snapshot_id,"research-adjacent",as_of,assets,log),
                              lambda:research_returns(prices[list(assets)],log))

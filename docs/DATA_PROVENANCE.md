@@ -23,6 +23,8 @@ Reproduction requires the original data files, since refreshes may revise previo
 
 The pinned Yahoo daily adjusted-close cache was retrieved 2026-11-12T01:54:32.504867Z. Its logical SHA-256 is `9f1fbdd3cb0ed53e091280f674775702255ca7c89debe5b117867c1001ab9b3f`. The independent 2026-12-03T14:55:36.508013Z retrieval requested 2007-04-11 through 2026-11-10 inclusive with auto-adjust disabled and corporate actions enabled. It returned daily Open, High, Low, Close, Adj Close, Volume, Dividends, Stock Splits and Capital Gains. Raw Parquet SHA-256 is `340faa0e39fd4c3b363465f65fe7f40fd859d38549f4bcf8895cc58061a2bbff`. No retrieval errors were recorded.
 
+The pinned local price Parquet has byte SHA-256 `e8ff3707b9f2fa0008a99e9d1fc4a8b60c84bb79db3565a13a933810cef9485f`. The original Yahoo response payload for that cache is unavailable. The separate audit retrieval has its own provenance and byte hash.
+
 The FRED cache timestamp is 2026-11-13T19:23:28.725239Z and its logical SHA-256 is `614c736c0d038c60aaa5f2609b6de6502fe528a2871f72073f8531144d8959fb`. The bundled demonstration file's retrieval timestamp is unavailable and its logical SHA-256 is `1e0e2737cc325368cd133e46220a87482572ae9a3ee1bd682ed155978ad8e470`.
 
 Adjusted closes proxy fund total returns. USO, DBC and UUP include fund expenses, derivative exposure and potential roll effects. The later retrieval cannot independently establish original publication times, prior vendor adjustments, or exact achievable trading fills. The ETF list was chosen from currently observed funds and is exposed to selection and survivorship bias. Keep local provider files subject to provider redistribution terms.
