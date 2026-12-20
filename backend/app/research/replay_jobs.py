@@ -6,6 +6,7 @@ from pydantic import Field, model_validator
 
 from ..execution.jobs import Context, Jobs
 from .benchmarks import Benchmark, Code, REGISTRY
+from .conditional import REGIMES, RegimeCode, RegimeStrategy
 from .schemas import Frozen
 from .walkforward import Config, EqualWeight, FixedWeight, Result, Weights, frozen_reader, run
 
@@ -13,11 +14,13 @@ from .walkforward import Config, EqualWeight, FixedWeight, Result, Weights, froz
 class Request(Frozen):
     experiment: UUID = Field(default_factory=uuid4)
     config: Config = Field(default_factory=Config)
-    strategy: Code | Literal["reference_equal", "reference_fixed"] = "reference_equal"
+    strategy: Code | RegimeCode | Literal["reference_equal", "reference_fixed"] = "reference_equal"
     weights: Weights | None = None
 
     @model_validator(mode="after")
     def check_strategy(self):
+        if self.strategy in REGIMES and not self.config.hmm:
+            raise ValueError("regime strategies require hmm=true")
         if (self.strategy == "reference_fixed") != (self.weights is not None):
             raise ValueError("provide weights only for the fixed strategy")
         return self
@@ -28,7 +31,9 @@ class ReplayRoute:
 
     @staticmethod
     def endpoint(request):
-        if request.strategy in REGISTRY:
+        if request.strategy in REGIMES:
+            strategy = RegimeStrategy(request.strategy)
+        elif request.strategy in REGISTRY:
             strategy = Benchmark(request.strategy)
         else:
             strategy = EqualWeight() if request.weights is None else FixedWeight(request.weights)
@@ -50,7 +55,7 @@ class ReplayJobs(Jobs):
     def __init__(self):
         super().__init__(workers=1, queue=2, max_bytes=16_000_000, timeout=120,
                          retention=900, identity=identity)
-        self.max_result_bytes = 8_000_000
+        self.max_result_bytes = 16_000_000
 
     def enqueue(self, request: Request, parent="local"):
         split = frozen_reader().plan.split.validation

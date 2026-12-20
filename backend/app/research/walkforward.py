@@ -15,8 +15,9 @@ from uuid import UUID, uuid4
 import exchange_calendars as xcals
 import numpy as np
 import pandas as pd
-from pydantic import Field, FiniteFloat
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 from sklearn.preprocessing import StandardScaler
+from threadpoolctl import threadpool_limits
 
 from ..regimes import alignment, filtered_probabilities, fit_gaussian_hmm
 from .dataset import ResearchReader, Snapshot
@@ -34,6 +35,9 @@ class Config(Frozen):
     model: Model = Field(default_factory=lambda: Model(covariance_estimator="sample"))
     minimum: int = Field(default=2, ge=2)
     hmm: bool = False
+    max_weight: FiniteFloat = Field(default=.30,gt=0,le=1)
+    max_turnover: FiniteFloat | None = Field(default=None,ge=0,le=1)
+    exploratory_lw: bool = False
     seed: Seed = 42
     wealth: FiniteFloat = Field(default=1, gt=0)
     cost_policy: Literal["zero_gross_only"] = "zero_gross_only"
@@ -60,7 +64,7 @@ class Fit(Frozen):
 
 class Filter:
     """Retain an isolated estimator and advance from the last posterior."""
-    def __init__(self, features, day, config):
+    def __init__(self, features, day, config, snapshot=""):
         model = config.model
         prefix = features.iloc[:-model.covariance_sessions]
         if model.estimation_window == "rolling":
@@ -69,18 +73,22 @@ class Filter:
             raise ValueError("insufficient fitting history")
         self.scaler = StandardScaler().fit(prefix)
         x = self.scaler.transform(prefix)
-        self.hmm = fit_gaussian_hmm(x, model.states, config.seed)
+        # Fixed reduction order keeps independent seeded fits reproducible across snapshot versions.
+        with threadpool_limits(limits=1):
+            self.hmm = fit_gaussian_hmm(x, model.states, config.seed,
+                scope=(snapshot,day,prefix.index[0],prefix.index[-1],config.model_dump_json(),"forward-rank-v1"))
         self.order = alignment(list(prefix), self.hmm.means_)
         params = {name: getattr(self.hmm, name).tolist() for name in
                   ("means_", "covars_", "transmat_", "startprob_")}
         params.update(center=self.scaler.mean_.tolist(), scale=self.scaler.scale_.tolist(),
                       order=self.order.tolist(), seed=config.seed, columns=list(prefix))
         monitor = self.hmm.monitor_
+        posterior, _ = filtered_probabilities(self.hmm, x)
+        params["training_posterior"] = posterior[-1,self.order].tolist()
         self.fit = Fit(signal=day, start=prefix.index[0].date(), end=prefix.index[-1].date(),
                        identifier=digest(params), parameters=params, iterations=monitor.iter,
                        converged=len(monitor.history) > 1 and
                        abs(monitor.history[-1] - monitor.history[-2]) < self.hmm.tol)
-        posterior, _ = filtered_probabilities(self.hmm, x)
         self.prior = posterior[-1] @ self.hmm.transmat_
         self.last = prefix.index[-1]
         self.history = pd.DataFrame()
@@ -113,6 +121,52 @@ class Context:
     filtered: pd.DataFrame
     predicted: tuple[float, ...]
     executable_prediction: tuple[float, ...]
+    intervals: int = 1
+    model_error: str | None = None
+    previous_target: Weights | None = None
+
+
+Matrix = tuple[tuple[FiniteFloat, ...], ...]
+
+
+class StateRecord(Frozen):
+    rank: int
+    label: str
+    count: int
+    ess: FiniteFloat
+    weights: tuple[FiniteFloat,...]
+    mean: tuple[FiniteFloat,...] | None
+    covariance: Matrix | None
+    condition: FiniteFloat | None
+    warning: str | None
+
+
+class ConditionalRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
+    intervals: int
+    probability_type: Literal["forward_filtered"] = "forward_filtered"
+    dates: tuple[date,...] = ()
+    states: tuple[StateRecord,...] = ()
+    selected: int | None = None
+    transition: Matrix = ()
+    occupation: tuple[FiniteFloat,...] = ()
+    first: tuple[FiniteFloat,...] = ()
+    shrinkage: str = "none"
+    mean: tuple[FiniteFloat,...] = ()
+    within: Matrix = ()
+    between: Matrix = ()
+    covariance: Matrix = ()
+    scenarios: tuple[FiniteFloat,...] = ()
+    variance: FiniteFloat | None = None
+    solver: str | None = None
+    status: str | None = None
+    iterations: int | None = None
+    contributions: dict[str,Weights] = {}
+    max_budget_error: FiniteFloat | None = None
+    threshold: FiniteFloat | None = None
+    reason: str | None = None
+    probability_history: Matrix = ()
+    solver_message: str | None = None
 
 
 class Calibration(Frozen):
@@ -139,6 +193,7 @@ class Calibration(Frozen):
 
 
 class Target(Frozen):
+    conditional: ConditionalRecord | None = None
     calibration: Calibration | None = None
     weights: Weights
     objective: FiniteFloat | None = None
@@ -315,6 +370,8 @@ def _replay(reader, config, strategy):
     from .benchmarks import Benchmark, validate_config
     benchmark = strategy.identifier if isinstance(strategy, Benchmark) else None
     model = config.model
+    regime = bool(benchmark and benchmark.startswith("R"))
+    previous_target = None
     if benchmark:
         strategy.frozen = None
         strategy.training_end = plan.split.training.end
@@ -329,6 +386,8 @@ def _replay(reader, config, strategy):
     provenance["engine_sha256"] = sha256(Path(__file__).read_bytes()).hexdigest()
     if benchmark:
         provenance["benchmark_sha256"] = sha256(Path(__file__).with_name("benchmarks.py").read_bytes()).hexdigest()
+    if regime:
+        provenance["conditional_sha256"] = sha256(Path(__file__).with_name("conditional.py").read_bytes()).hexdigest()
     config_hash = digest([config.model_dump(mode="json"), provenance])
     revision = subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT, text=True).strip()
     auth = dict(split_id=plan.split.id, configuration_hash=plan.configuration_hash(),
@@ -342,6 +401,13 @@ def _replay(reader, config, strategy):
     signals, refits = ends(model.rebalance), ends(model.refit)
     if pd.Timestamp(config.through) not in days:
         raise ValueError("end must be an XNYS session")
+    # Scheduled intervals depend only on the exchange calendar, including the terminal signal.
+    horizons = {}
+    if regime:
+        future = xcals.get_calendar("XNYS",start=str(plan.split.training.end),end=str((pd.Timestamp(split.end)+pd.offsets.MonthEnd(4)).date())).sessions
+        periods = future.to_period("M" if model.rebalance=="monthly" else "Q")
+        positions = np.flatnonzero(~periods.duplicated(keep="last"))
+        horizons = {future[i]: int(j-i) for i,j in zip(positions,positions[1:])}
     days = days[days <= pd.Timestamp(config.through)]
     # Only the accounting loop sees the validation tape. No reference enters Context.
     tape = reader.validation_marks(through=config.through, **auth)
@@ -387,6 +453,7 @@ def _replay(reader, config, strategy):
                     emit("delay", "incomplete common close")
                 else:
                     state, turnover = trade(state, target, prices)
+                    previous_target = target.copy()
                     status = "filled"
                     invalid = False
                     emit("rebalance")
@@ -427,7 +494,7 @@ def _replay(reader, config, strategy):
                     if not training_dates.equals(features.index[:-model.covariance_sessions][-len(training_dates):]):
                         raise ValueError("incomplete fitting window")
                     lifecycle = None
-                    lifecycle = Filter(features, day, config)
+                    lifecycle = Filter(features, day, config, reader.manifest.snapshot_id)
                     fits.append(lifecycle.fit)
                     emit("refit", lifecycle.fit.identifier)
                 if lifecycle is None or not lifecycle.fit.converged:
@@ -436,7 +503,7 @@ def _replay(reader, config, strategy):
                 if lifecycle.last != stamp:
                     raise ValueError("missing current features")
                 emit("filter")
-            except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
+            except (ValueError, RuntimeError, np.linalg.LinAlgError, FloatingPointError) as exc:
                 lifecycle = None
                 error = str(exc)
                 warnings.append(f"{day} {error}")
@@ -458,7 +525,7 @@ def _replay(reader, config, strategy):
                 required = config.minimum
                 if benchmark in ("D","E","F") and len(returns) < model.covariance_sessions:
                     raise ValueError("insufficient scheduled calibration history")
-            if error or gap or not assets or len(returns.dropna()) < required:
+            if (error and not regime) or gap or not assets or len(returns.dropna()) < required:
                 raise ValueError(error or "missing valuation or insufficient common history")
             # Rebuild axes as well as values so callbacks cannot mutate shared index buffers.
             isolated = returns.copy(deep=True)
@@ -468,17 +535,26 @@ def _replay(reader, config, strategy):
                               data.prices.loc[returns.index, list(assets)].copy(deep=True),
                               state.model_copy(deep=True), config.model_copy(deep=True),
                               reader.manifest.snapshot_id, fit.model_copy(deep=True) if fit else None,
-                              history.copy(deep=True), predicted, executable)
+                              history.copy(deep=True), predicted, executable, horizons.get(stamp,1), error,
+                              previous_target.copy() if previous_target else None)
             proposal = Target.model_validate(strategy.decide(context)).model_copy(deep=True)
             if benchmark == "EB" and proposal.weights != {"SPY":.6,"IEF":.4}:
                 raise ValueError("invalid contextual target")
-            validate(proposal, assets, 1 if benchmark == "EB" else plan.constraints.max_weight)
+            validate(proposal, assets, 1 if benchmark == "EB" else config.max_weight)
+            if config.max_turnover is not None and state.shares:
+                names = state.weights.keys() | proposal.weights.keys()
+                change = sum(abs(state.weights.get(a,0)-proposal.weights.get(a,0)) for a in names)/2
+                if change > config.max_turnover + 1e-8:
+                    raise ValueError("signal turnover limit exceeded")
             target = proposal
+            error = None
             emit("target")
             warnings.extend(f"{day} {message}" for message in target.warnings)
             if target.fallback:
                 emit("fallback", target.fallback)
-            if not terminal:
+            if target.fallback == "hold_drift":
+                emit("hold_drift")
+            elif not terminal:
                 pending = (day, days[i+1].date(), target.weights, [])
                 emit("scheduled")
             else:

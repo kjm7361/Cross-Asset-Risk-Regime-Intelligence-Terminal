@@ -4,6 +4,7 @@ from pydantic import model_validator
 
 from ..execution.jobs import JobStatus
 from .benchmarks import Code, Definition, REGISTRY, validate_config
+from .conditional import REGIMES, RegimeCode
 from .replay_jobs import ReplayJobs, Request
 from .walkforward import Result, ROOT
 from .policy import load_plan
@@ -13,7 +14,7 @@ jobs = ReplayJobs()
 
 
 class Submission(Request):
-    strategy: Code
+    strategy: Code | RegimeCode
 
     @model_validator(mode="after")
     def authorized(self):
@@ -25,6 +26,11 @@ class Submission(Request):
 @router.get("")
 def definitions() -> list[Definition]:
     return list(REGISTRY.values())
+
+
+@router.get("/regimes")
+def regime_definitions() -> list[Definition]:
+    return list(REGIMES.values())
 
 
 @router.post("/validate")
