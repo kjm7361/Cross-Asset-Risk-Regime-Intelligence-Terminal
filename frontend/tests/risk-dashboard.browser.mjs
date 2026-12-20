@@ -151,21 +151,33 @@ try {
   await capture("risk-dashboard");
   await click("Monte Carlo");
   await setField("Confidence","select","0.99");
-  await setField("Estimation window","input","126");
+  await setField("Estimation window","input","504");
   await setField("Portfolio notional","input","2000000");
   await until(includes("Settings changed. Run this panel again"));
   assert.equal(await evaluate(metric("Probability of loss")),undefined);
   await click("Summary");
   await until(`${metric("Portfolio notional")}==="2,000,000"`);
   assert.equal(latest("/api/risk").confidence,.99);
-  assert.equal(latest("/api/risk").estimation_window,126);
+  assert.equal(latest("/api/risk").estimation_window,504);
   const newRisk=await response("/api/risk",latest("/api/risk"));
   assert.ok(Math.abs(newRisk.tail.historical.monetary_var-newRisk.tail.historical.var*2e6)<1e-7);
   await click("Stress scenarios");
+  const historicalScenarios = field("Historical crisis scenarios", "select");
+  await until(`${historicalScenarios}?.querySelector('option[value="gfc_2008"]')`);
+  await evaluate(`(() => {
+    const select = ${historicalScenarios};
+    for (const option of select.options) {
+      option.selected = ["gfc_2008", "covid_2020"].includes(option.value);
+    }
+    select.dispatchEvent(new Event("change", {bubbles: true}));
+  })()`);
   await click("Compare stress scenarios");
   await until(includes("Worst modeled loss"));
   const stress=await response("/api/stress/compare",latest("/api/stress/compare"));
   assert.ok(stress.rows.filter(row=>row.result).length>=3);
+  assert.deepEqual(latest("/api/stress/compare").scenarios
+    .filter(scenario => scenario.historical)
+    .map(scenario => scenario.historical.scenario).sort(), ["covid_2020", "gfc_2008"]);
   await click("Run covariance stress");
   await until(includes("One-day Gaussian VaR"));
   await click("Solve reverse shock");

@@ -1,0 +1,466 @@
+"""Validation-only walk-forward replay. Strategies receive isolated decision inputs."""
+from copy import copy
+from dataclasses import dataclass
+from datetime import date, datetime, timezone
+from hashlib import sha256
+from importlib.metadata import version
+import json
+from pathlib import Path
+import platform
+import subprocess
+from time import perf_counter
+from typing import Literal, Protocol
+from uuid import UUID, uuid4
+
+import exchange_calendars as xcals
+import numpy as np
+import pandas as pd
+from pydantic import Field, FiniteFloat
+from sklearn.preprocessing import StandardScaler
+
+from ..regimes import alignment, filtered_probabilities, fit_gaussian_hmm
+from .dataset import ResearchReader, Snapshot
+from .policy import load_plan
+from .schemas import Digest, Frozen, Model, Revision, Seed
+
+ROOT = Path(__file__).resolve().parents[3]
+Weights = dict[str, FiniteFloat]
+
+
+class Config(Frozen):
+    partition: Literal["validation"] = "validation"
+    through: date = date(2021, 12, 31)
+    universe: Literal["primary", "extended"] = "primary"
+    model: Model = Field(default_factory=lambda: Model(covariance_estimator="sample"))
+    minimum: int = Field(default=2, ge=2)
+    hmm: bool = False
+    seed: Seed = 42
+    wealth: FiniteFloat = Field(default=1, gt=0)
+    cost_policy: Literal["zero_gross_only"] = "zero_gross_only"
+
+
+class State(Frozen):
+    cash: float
+    shares: Weights
+    values: Weights
+    weights: Weights
+    nav: FiniteFloat
+    marked: date | None = None
+
+
+class Fit(Frozen):
+    signal: date
+    start: date
+    end: date
+    identifier: Digest
+    parameters: dict
+    iterations: int
+    converged: bool
+
+
+class Filter:
+    """Retain an isolated estimator and advance from the last posterior."""
+    def __init__(self, features, day, config):
+        model = config.model
+        prefix = features.iloc[:-model.covariance_sessions]
+        if model.estimation_window == "rolling":
+            prefix = prefix.tail(model.hmm_sessions)
+        if len(prefix) < max(config.minimum, model.hmm_sessions):
+            raise ValueError("insufficient fitting history")
+        self.scaler = StandardScaler().fit(prefix)
+        x = self.scaler.transform(prefix)
+        self.hmm = fit_gaussian_hmm(x, model.states, config.seed)
+        self.order = alignment(list(prefix), self.hmm.means_)
+        params = {name: getattr(self.hmm, name).tolist() for name in
+                  ("means_", "covars_", "transmat_", "startprob_")}
+        params.update(center=self.scaler.mean_.tolist(), scale=self.scaler.scale_.tolist(),
+                      order=self.order.tolist(), seed=config.seed, columns=list(prefix))
+        monitor = self.hmm.monitor_
+        self.fit = Fit(signal=day, start=prefix.index[0].date(), end=prefix.index[-1].date(),
+                       identifier=digest(params), parameters=params, iterations=monitor.iter,
+                       converged=len(monitor.history) > 1 and
+                       abs(monitor.history[-1] - monitor.history[-2]) < self.hmm.tol)
+        posterior, _ = filtered_probabilities(self.hmm, x)
+        self.prior = posterior[-1] @ self.hmm.transmat_
+        self.last = prefix.index[-1]
+        self.history = pd.DataFrame()
+
+    def advance(self, features):
+        new = features.loc[features.index > self.last]
+        if len(new):
+            step = copy(self.hmm)
+            step.startprob_ = self.prior.copy()
+            post, _ = filtered_probabilities(step, self.scaler.transform(new))
+            self.prior = post[-1] @ self.hmm.transmat_
+            self.last = new.index[-1]
+            self.history = pd.concat([self.history, pd.DataFrame(post[:, self.order], index=new.index)])
+
+
+def digest(obj):
+    return sha256(json.dumps(obj, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Context:
+    close: datetime
+    assets: tuple[str, ...]
+    returns: pd.DataFrame
+    observations: pd.DataFrame
+    state: State
+    config: Config
+    snapshot: str
+    fit: Fit | None
+    filtered: pd.DataFrame
+    predicted: tuple[float, ...]
+    executable_prediction: tuple[float, ...]
+
+
+class Target(Frozen):
+    weights: Weights
+    objective: FiniteFloat | None = None
+    diagnostics: dict[str, FiniteFloat] = {}
+    warnings: tuple[str, ...] = ()
+    fallback: str | None = None
+    forecast: tuple[tuple[FiniteFloat, ...], ...] | None = None
+
+
+class Strategy(Protocol):
+    identifier: str
+    def settings(self) -> dict: ...
+    def decide(self, context: Context) -> Target: ...
+
+
+class EqualWeight:
+    identifier = "reference_equal"
+
+    def settings(self):
+        return {}
+
+    def decide(self, context):
+        return Target(weights=dict.fromkeys(context.assets, 1 / len(context.assets)))
+
+
+class FixedWeight:
+    identifier = "reference_fixed"
+
+    def __init__(self, weights: Weights):
+        self.weights = dict(weights)
+
+    def settings(self):
+        return {"weights": list(self.weights.items())}
+
+    def decide(self, context):
+        return Target(weights=self.weights)
+
+
+def validate(target, assets, cap):
+    if tuple(target.weights) != assets:
+        raise ValueError("incorrect asset order or membership")
+    w = np.asarray(list(target.weights.values()))
+    if not np.isfinite(w).all() or (w < 0).any() or (w > cap + 1e-12).any() or abs(w.sum()-1) > 1e-10:
+        raise ValueError("infeasible allocation")
+
+
+class Decision(Frozen):
+    close: datetime
+    assets: tuple[str, ...]
+    start: date | None
+    end: date | None
+    observations: int
+    input_hash: Digest
+    feature_cutoff: date | None
+    added: tuple[str, ...]
+    removed: tuple[str, ...]
+    state: State
+    fit_id: str | None
+    filtered: tuple[float, ...]
+    predicted: tuple[float, ...]
+    executable_prediction: tuple[float, ...]
+    target: Target | None
+    failure: str | None
+
+
+class Execution(Frozen):
+    signal: date
+    requested: date
+    actual: date | None = None
+    first_outcome: date | None = None
+    delayed: tuple[date, ...] = ()
+    status: Literal["filled", "cancelled", "terminal"]
+    pretrade: Weights
+    target: Weights
+    turnover: float | None = None
+    cost: float | None = None
+
+
+class Mark(Frozen):
+    day: date
+    state: State | None
+    gross_return: float | None
+    gap_return: float | None
+    missing: tuple[str, ...]
+    eligible_for_inference: bool
+    net_return: float | None = None
+    net_wealth: float | None = None
+
+
+class Event(Frozen):
+    at: datetime
+    kind: str
+    detail: str = ""
+
+
+class Result(Frozen):
+    experiment: UUID
+    config: Config
+    provenance: dict
+    configuration_hash: Digest
+    revision: Revision
+    started: datetime
+    completed: datetime
+    seconds: float
+    decisions: list[Decision]
+    executions: list[Execution]
+    marks: list[Mark]
+    fits: list[Fit]
+    events: list[Event]
+    scheduled: int
+    available: int
+    coverage: float | None
+    warnings: list[str]
+
+    def save(self, directory: Path):
+        directory.mkdir(parents=True, exist_ok=True)
+        path = directory / f"{self.experiment}.json"
+        payload = self.model_dump_json()
+        with path.open("x") as out:
+            out.write(payload)
+        return path
+
+
+def mark(state, prices, day):
+    values = {a: q * prices[a] for a, q in state.shares.items()}
+    nav = state.cash + sum(values.values())
+    return State(cash=state.cash, shares=state.shares, values=values, nav=nav,
+                 weights={a: v/nav for a, v in values.items()}, marked=day)
+
+
+class CostPolicy(Protocol):
+    def charge(self, wealth: float, turnover: float) -> float: ...
+
+
+class ZeroCost:
+    def charge(self, wealth, turnover):
+        return 0.0
+
+
+def trade(state, target, prices, policy: CostPolicy = ZeroCost()):
+    names = state.weights.keys() | target.keys()
+    turnover = (state.cash/state.nav + sum(abs(target.get(a, 0)-state.weights.get(a, 0))
+                                         for a in sorted(names))) / 2
+    investable = state.nav - policy.charge(state.nav, turnover)
+    values = {a: investable*w for a, w in target.items() if w}
+    shares = {a: v/prices[a] for a, v in values.items()}
+    return State(cash=0, shares=shares, values=values, nav=investable,
+                 weights=target, marked=state.marked), turnover
+
+
+def frozen_reader():
+    plan = load_plan(ROOT/"research/configs/m4-phase1-design-v1.json")
+    frozen = Snapshot.model_validate_json((ROOT/"research/manifests/m4-phase2-xnys.json").read_bytes())
+    reader = ResearchReader(ROOT/"data/research/snapshots"/frozen.snapshot_id, plan)
+    if reader.manifest != frozen or version("exchange-calendars") != frozen.calendar_version:
+        raise ValueError("snapshot or calendar differs from frozen manifest")
+    return reader
+
+
+def run(config: Config, strategy: Strategy) -> Result:
+    return _replay(frozen_reader(), config, strategy)
+
+
+def _replay(reader, config, strategy):
+    if not callable(getattr(strategy, "decide", None)) or not callable(getattr(strategy, "settings", None)):
+        raise ValueError("unsupported strategy")
+    started = datetime.now(timezone.utc)
+    clock = perf_counter()
+    plan = reader.plan
+    split = plan.split.validation
+    if not split.start <= config.through <= split.end:
+        raise PermissionError("validation only")
+    model = config.model
+    provenance = dict(dataset=plan.dataset.dataset_id, sha256=plan.dataset.sha256,
+                      snapshot=reader.manifest.snapshot_id, protocol=plan.protocol_id,
+                      revision=plan.revision, split=plan.split.id, plan_hash=plan.configuration_hash(),
+                      strategy=strategy.identifier, settings=strategy.settings(),
+                      execution=plan.execution.model_dump(mode="json"), python=platform.python_version(),
+                      versions={p: version(p) for p in ("numpy","pandas","scipy","hmmlearn",
+                                "scikit-learn","exchange-calendars","pyarrow","pydantic")})
+    provenance["engine_sha256"] = sha256(Path(__file__).read_bytes()).hexdigest()
+    config_hash = digest([config.model_dump(mode="json"), provenance])
+    revision = subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT, text=True).strip()
+    auth = dict(split_id=plan.split.id, configuration_hash=plan.configuration_hash(),
+                purpose="walk-forward validation")
+    calendar = xcals.get_calendar("XNYS", start=str(plan.split.training.start), end=str(split.end))
+    days = calendar.sessions_in_range(str(plan.split.training.end), str(split.end))
+    days = days.tz_localize(None)
+    def ends(freq):
+        periods = days.to_period("M" if freq == "monthly" else "Q")
+        return set(days[~periods.duplicated(keep="last")])
+    signals, refits = ends(model.rebalance), ends(model.refit)
+    if pd.Timestamp(config.through) not in days:
+        raise ValueError("end must be an XNYS session")
+    days = days[days <= pd.Timestamp(config.through)]
+    # Only the accounting loop sees the validation tape. No reference enters Context.
+    tape = reader.validation_marks(through=config.through, **auth)
+    state = State(cash=config.wealth, nav=config.wealth, shares={}, values={}, weights={})
+    pending = lifecycle = None
+    gap = invalid = False
+    decisions, executions, marks, fits, events, warnings = [], [], [], [], [], []
+    for i, stamp in enumerate(days):
+        day = stamp.date()
+        close = calendar.session_close(stamp).to_pydatetime()
+        def emit(kind, detail=""):
+            events.append(Event(at=close, kind=kind, detail=detail))
+        emit("session")
+        terminal = i == len(days)-1
+        if i:
+            prices = tape.loc[stamp].to_dict()
+            emit("observation")
+            missing = tuple(a for a in state.shares if pd.isna(prices[a]))
+            daily = multi = None
+            if missing:
+                emit("missing_mark", ",".join(missing))
+            else:
+                previous = state.nav
+                state = mark(state, prices, day)
+                if i > 1:
+                    if gap:
+                        multi = state.nav/previous-1
+                    else:
+                        daily = state.nav/previous-1
+                emit("valuation")
+            gap = bool(missing)
+            usable = daily is not None and not invalid
+            if pending:
+                signal, requested, target, delays = pending
+                status = None
+                turnover = None
+                pre = dict(state.weights, CASH=state.cash/state.nav)
+                if terminal or stamp in signals:
+                    status = "terminal" if terminal else "cancelled"
+                    invalid = True
+                elif missing or any(pd.isna(prices[a]) for a in target):
+                    delays.append(day)
+                    emit("delay", "incomplete common close")
+                else:
+                    state, turnover = trade(state, target, prices)
+                    status = "filled"
+                    invalid = False
+                    emit("rebalance")
+                    emit("cost", "zero_gross_only")
+                if status:
+                    filled = status == "filled"
+                    executions.append(Execution(signal=signal, requested=requested,
+                        actual=day if filled else None, first_outcome=days[i+1].date() if filled else None,
+                        delayed=delays, status=status, pretrade=pre, target=target,
+                        turnover=turnover, cost=0 if filled else None))
+                    emit(status)
+                    pending = None
+            marks.append(Mark(day=day, state=None if missing else state, gross_return=daily,
+                              gap_return=multi, missing=missing, eligible_for_inference=usable))
+        if stamp not in signals and not (config.hmm and stamp in refits):
+            continue
+        data = reader.decision(as_of=day, universe=config.universe, **auth)
+        assets = data.eligible_assets
+        returns = data.simple_returns.loc[:, list(assets)].iloc[1:]
+        if model.estimation_window == "rolling" or config.hmm:
+            returns = returns.tail(model.covariance_sessions)
+        features = data.hmm_features
+        error = None
+        if config.hmm:
+            try:
+                conditional = data.prices.index[-model.covariance_sessions:]
+                if not conditional.equals(features.index[-model.covariance_sessions:]):
+                    raise ValueError("incomplete conditional feature window")
+                if stamp in refits:
+                    training_dates = data.prices.index[:-model.covariance_sessions]
+                    if model.estimation_window == "rolling":
+                        training_dates = training_dates[-model.hmm_sessions:]
+                    else:
+                        training_dates = training_dates[training_dates >= features.index[0]]
+                    if not training_dates.equals(features.index[:-model.covariance_sessions][-len(training_dates):]):
+                        raise ValueError("incomplete fitting window")
+                    lifecycle = None
+                    lifecycle = Filter(features, day, config)
+                    fits.append(lifecycle.fit)
+                    emit("refit", lifecycle.fit.identifier)
+                if lifecycle is None or not lifecycle.fit.converged:
+                    raise ValueError("no converged scheduled fit")
+                lifecycle.advance(features)
+                if lifecycle.last != stamp:
+                    raise ValueError("missing current features")
+                emit("filter")
+            except (ValueError, RuntimeError, np.linalg.LinAlgError) as exc:
+                lifecycle = None
+                error = str(exc)
+                warnings.append(f"{day} {error}")
+                emit("model_failure", error)
+        if stamp not in signals:
+            continue
+        emit("decision")
+        target = None
+        history = lifecycle.history.reindex(returns.index) if lifecycle else pd.DataFrame()
+        predicted = tuple(lifecycle.prior[lifecycle.order]) if lifecycle else ()
+        executable = tuple((lifecycle.prior @ lifecycle.hmm.transmat_)[lifecycle.order]) if lifecycle else ()
+        filtered = tuple(history.iloc[-1]) if lifecycle and not error else ()
+        fit = lifecycle.fit if lifecycle else None
+        input_hash = sha256(pd.util.hash_pandas_object(returns).values.tobytes()).hexdigest()
+        try:
+            if error or gap or not assets or len(returns.dropna()) < max(config.minimum, model.covariance_sessions):
+                raise ValueError(error or "missing valuation or insufficient common history")
+            # Rebuild axes as well as values so callbacks cannot mutate shared index buffers.
+            isolated = returns.copy(deep=True)
+            isolated.index = returns.index.copy(deep=True)
+            isolated.columns = returns.columns.copy(deep=True)
+            context = Context(close, assets, isolated,
+                              data.prices.loc[returns.index, list(assets)].copy(deep=True),
+                              state.model_copy(deep=True), config.model_copy(deep=True),
+                              reader.manifest.snapshot_id, fit.model_copy(deep=True) if fit else None,
+                              history.copy(deep=True), predicted, executable)
+            proposal = Target.model_validate(strategy.decide(context)).model_copy(deep=True)
+            validate(proposal, assets, plan.constraints.max_weight)
+            target = proposal
+            emit("target")
+            warnings.extend(f"{day} {message}" for message in target.warnings)
+            if target.fallback:
+                emit("fallback", target.fallback)
+            if not terminal:
+                pending = (day, days[i+1].date(), target.weights, [])
+                emit("scheduled")
+            else:
+                emit("terminal_skip")
+        except (ValueError, RuntimeError, TimeoutError) as exc:
+            error = str(exc)
+            invalid = True
+            warnings.append(f"{day} {error}")
+            emit("skipped", error)
+        prior_assets = decisions[-1].assets if decisions else ()
+        decisions.append(Decision(close=close, assets=assets,
+            added=tuple(a for a in assets if a not in prior_assets),
+            removed=tuple(a for a in prior_assets if a not in assets),
+            feature_cutoff=features.index[-1].date() if len(features) else None,
+            start=returns.index.min().date() if len(returns) else None,
+            end=day if len(returns) else None, observations=len(returns.dropna()), input_hash=input_hash,
+            state=state, fit_id=fit.identifier if fit else None, filtered=filtered, predicted=predicted, executable_prediction=executable,
+            target=target, failure=error))
+    emit("complete")
+    scheduled = len(marks)-1
+    available = sum(m.eligible_for_inference for m in marks)
+    coverage = available/scheduled if scheduled else None
+    if coverage is None or coverage < plan.search.selection_min_completeness:
+        warnings.append("inconclusive coverage")
+    return Result(experiment=uuid4(), config=config, provenance=provenance, configuration_hash=config_hash,
+                  revision=revision, started=started, completed=datetime.now(timezone.utc),
+                  seconds=perf_counter()-clock, decisions=decisions, executions=executions, marks=marks,
+                  fits=fits, events=events, scheduled=scheduled, available=available,
+                  coverage=coverage, warnings=warnings)

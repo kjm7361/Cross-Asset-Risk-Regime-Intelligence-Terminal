@@ -243,12 +243,26 @@ class ResearchReader:
         eligible=tuple(t for t in assets if mask.iloc[-1][t])
         if universe=="primary" and eligible!=assets:
             eligible=()
+        if eligible:
+            joint_quotes = prices[list(eligible)].where(prices[list(eligible)].notna().all(axis=1), axis=0)
+            common_mask = eligible_mask(joint_quotes, eligible, self.plan.universe.min_complete_returns,
+                                        self.plan.universe.min_predecision_completeness)
+            if not common_mask.iloc[-1].all():
+                eligible=()
         def returns(log):
             matrix=get_frame((self.manifest.snapshot_id,"research-adjacent",as_of,assets,log),
                              lambda:research_returns(prices[list(assets)],log))
             return matrix.tail(window) if window else matrix
         return DecisionData(self.manifest.snapshot_id,as_of,eligible,prices[list(assets)].tail(window) if window else prices[list(assets)],
             returns(False),returns(True),build_features(prices),split_id,purpose)
+
+    def validation_marks(self, *, through: date, split_id: str, configuration_hash: str, purpose: str):
+        """Accounting only. Include the opening mark but no cross-boundary return."""
+        self._authorize(split_id, configuration_hash, purpose)
+        interval = self.plan.split.validation
+        if not interval.start <= through <= interval.end:
+            raise PermissionError("marks must stay inside validation")
+        return self._permitted_prefix(through).loc[interval.start:through].copy()
 
     def validation_outcomes(self,*,fill:date,interval:Interval,split_id:str,configuration_hash:str,purpose:str):
         self._authorize(split_id,configuration_hash,purpose)
