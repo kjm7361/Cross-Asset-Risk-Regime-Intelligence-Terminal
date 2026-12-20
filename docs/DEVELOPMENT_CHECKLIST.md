@@ -77,7 +77,7 @@
     - [x] Pass 269 backend tests, seven independent mathematical benchmarks, five frontend tests, strict TypeScript, production build and Chromium integration.
     - [x] Recover the verified GitHub checkpoint and local acceptance commit. Confirm all frozen partition hashes. Rerun 269 backend tests, 47 research checks as a subset, seven mathematical references, five frontend tests, strict TypeScript and the production build. [Recovery status](PROJECT_STATUS.md)
   - [x] Phase 3 · Walk-Forward Backtesting Engine. [Implementation and verification](MILESTONE_4_PHASE_3_REPORT.md). 288 backend tests passed, including 19 new tests. Built the authorized XNYS event loop with independent refit and rebalance schedules, rolling and expanding windows, frozen forward-filter state, delayed fills, drift, gap-aware marks, durable state and reproducible decision records. Verify cutoff and mutation invariance. [Execution protocol](EXPERIMENTAL_PROTOCOL.md)
-  - [ ] Phase 4 · Benchmark Portfolio Strategies. Implement prespecified conventional methods on aligned schedules and return opportunities.
+  - [x] Phase 4 · Benchmark Portfolio Strategies. Verified A–F and contextual EB, 314 backend tests and 1,007 paired daily intervals. [Report](MILESTONE_4_PHASE_4_REPORT.md) · [Validation](BENCHMARK_VALIDATION.md)
   - [ ] Phase 5 · Regime-Aware Portfolio Strategies. Implement hard, weighted, predictive-mixture, shrinkage, risk-parity and CVaR arms.
   - [ ] Phase 6 · Transaction Costs and Execution. Implement drift-adjusted half-L1 turnover, multiplicative costs, sensitivities and implementation diagnostics.
   - [ ] Phase 7 · Statistical Performance Evaluation. Implement paired Sharpe, covariance and tail losses, block-bootstrap intervals and multiplicity controls.

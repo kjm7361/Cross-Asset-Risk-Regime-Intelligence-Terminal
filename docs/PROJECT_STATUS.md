@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-Milestones 1–3 and Milestone 4 Phases 1–3 are complete. Branch `milestone-4-phase-3` integrates both Phase 2 tips at `de271c9518a8a47de145c0291cd5587c68db826e`. Phase 3 changes are in the working tree. The [Phase 3 report](MILESTONE_4_PHASE_3_REPORT.md) records 288 passing backend tests, 19 new cases, seven independent references, five frontend tests, strict TypeScript and a successful production build. The next development task is Phase 4 conventional benchmark strategies.
+Milestones 1–3 and Milestone 4 Phases 1–4 are complete. Branch `milestone-4-phase-4` starts at integrated GitHub main `02ceb2d`. The verified implementation is `7da3cd532eebfe633b49ceea3582b8fba49fc7b3`. The [Phase 4 report](MILESTONE_4_PHASE_4_REPORT.md) records seven gross validation replays and full A–F paired coverage. The [verification record](BENCHMARK_VALIDATION.md) covers 314 backend tests including 26 new cases, seven independent references, five frontend tests, strict TypeScript, production build and Chromium. Phase 5 regime-aware strategies are next. The Phase 4 commits are local pending publication.
 
 ## Recovery record · 2026-12-20
 
@@ -40,6 +40,6 @@ The full backend run used an isolated temporary cache with real marks through 20
 
 ## Outstanding work and limitations
 
-The current runner supports local validation with zero-cost gross accounting. Conventional and conditional strategy suites, proportional cost application, paired inference, ablations, the research UI and controlled evaluation remain open.
+The current runner supports local validation with zero-cost gross accounting. The conditional strategy suite, proportional cost application, paired inference, ablations, the research UI and controlled evaluation remain open.
 
-The historical dataset has revised adjusted closes, incomplete publication metadata, no original point-in-time vintages and an ETF universe subject to selection and survivorship bias. Primary models exclude FRED. Quarantine overlaps earlier application use and needs a genuinely unseen independent or prospective counterpart for confirmation. Phase 4–8 strategy and inference experiments, Phase 9 research workspace, and Phase 10 confirmation are pending. See the [checklist](DEVELOPMENT_CHECKLIST.md).
+The historical dataset has revised adjusted closes, incomplete publication metadata, no original point-in-time vintages and an ETF universe subject to selection and survivorship bias. Primary models exclude FRED. Quarantine overlaps earlier application use and needs a genuinely unseen independent or prospective counterpart for confirmation. Phase 5–8 strategy and inference experiments, Phase 9 research workspace, and Phase 10 confirmation are pending. See the [checklist](DEVELOPMENT_CHECKLIST.md).
