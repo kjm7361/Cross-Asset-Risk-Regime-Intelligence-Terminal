@@ -115,7 +115,31 @@ class Context:
     executable_prediction: tuple[float, ...]
 
 
+class Calibration(Frozen):
+    estimator: Literal["sample", "ledoit_wolf"]
+    assets: tuple[str, ...]
+    start: date
+    end: date
+    observations: int
+    input_hash: Digest
+    sample: tuple[tuple[FiniteFloat, ...], ...]
+    shrinkage: FiniteFloat | None
+    variance: FiniteFloat
+    frequency: Literal["daily"] = "daily"
+    expected_return: Literal["zero"] = "zero"
+    rank: int
+    solver: str
+    status: str
+    message: str
+    iterations: int
+    budgets: Weights
+    contributions: dict[str, Weights]
+    concentration: FiniteFloat | None
+    max_budget_error: FiniteFloat | None
+
+
 class Target(Frozen):
+    calibration: Calibration | None = None
     weights: Weights
     objective: FiniteFloat | None = None
     diagnostics: dict[str, FiniteFloat] = {}
@@ -178,6 +202,7 @@ class Decision(Frozen):
     executable_prediction: tuple[float, ...]
     target: Target | None
     failure: str | None
+    failure_code: str | None = None
 
 
 class Execution(Frozen):
@@ -287,7 +312,13 @@ def _replay(reader, config, strategy):
     split = plan.split.validation
     if not split.start <= config.through <= split.end:
         raise PermissionError("validation only")
+    from .benchmarks import Benchmark, validate_config
+    benchmark = strategy.identifier if isinstance(strategy, Benchmark) else None
     model = config.model
+    if benchmark:
+        strategy.frozen = None
+        strategy.training_end = plan.split.training.end
+        validate_config(benchmark, config, plan)
     provenance = dict(dataset=plan.dataset.dataset_id, sha256=plan.dataset.sha256,
                       snapshot=reader.manifest.snapshot_id, protocol=plan.protocol_id,
                       revision=plan.revision, split=plan.split.id, plan_hash=plan.configuration_hash(),
@@ -296,6 +327,8 @@ def _replay(reader, config, strategy):
                       versions={p: version(p) for p in ("numpy","pandas","scipy","hmmlearn",
                                 "scikit-learn","exchange-calendars","pyarrow","pydantic")})
     provenance["engine_sha256"] = sha256(Path(__file__).read_bytes()).hexdigest()
+    if benchmark:
+        provenance["benchmark_sha256"] = sha256(Path(__file__).with_name("benchmarks.py").read_bytes()).hexdigest()
     config_hash = digest([config.model_dump(mode="json"), provenance])
     revision = subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT, text=True).strip()
     auth = dict(split_id=plan.split.id, configuration_hash=plan.configuration_hash(),
@@ -370,10 +403,13 @@ def _replay(reader, config, strategy):
                               gap_return=multi, missing=missing, eligible_for_inference=usable))
         if stamp not in signals and not (config.hmm and stamp in refits):
             continue
-        data = reader.decision(as_of=day, universe=config.universe, **auth)
+        universe = "equity_bond" if benchmark == "EB" else config.universe
+        data = reader.decision(as_of=day, universe=universe, **auth)
         assets = data.eligible_assets
         returns = data.simple_returns.loc[:, list(assets)].iloc[1:]
-        if model.estimation_window == "rolling" or config.hmm:
+        if benchmark == "C":
+            returns = returns.loc[:plan.split.training.end].dropna().tail(504)
+        elif model.estimation_window == "rolling" or config.hmm:
             returns = returns.tail(model.covariance_sessions)
         features = data.hmm_features
         error = None
@@ -409,6 +445,7 @@ def _replay(reader, config, strategy):
             continue
         emit("decision")
         target = None
+        failure_code = None
         history = lifecycle.history.reindex(returns.index) if lifecycle else pd.DataFrame()
         predicted = tuple(lifecycle.prior[lifecycle.order]) if lifecycle else ()
         executable = tuple((lifecycle.prior @ lifecycle.hmm.transmat_)[lifecycle.order]) if lifecycle else ()
@@ -416,7 +453,12 @@ def _replay(reader, config, strategy):
         fit = lifecycle.fit if lifecycle else None
         input_hash = sha256(pd.util.hash_pandas_object(returns).values.tobytes()).hexdigest()
         try:
-            if error or gap or not assets or len(returns.dropna()) < max(config.minimum, model.covariance_sessions):
+            required = max(config.minimum, model.covariance_sessions)
+            if benchmark:
+                required = config.minimum
+                if benchmark in ("D","E","F") and len(returns) < model.covariance_sessions:
+                    raise ValueError("insufficient scheduled calibration history")
+            if error or gap or not assets or len(returns.dropna()) < required:
                 raise ValueError(error or "missing valuation or insufficient common history")
             # Rebuild axes as well as values so callbacks cannot mutate shared index buffers.
             isolated = returns.copy(deep=True)
@@ -428,7 +470,9 @@ def _replay(reader, config, strategy):
                               reader.manifest.snapshot_id, fit.model_copy(deep=True) if fit else None,
                               history.copy(deep=True), predicted, executable)
             proposal = Target.model_validate(strategy.decide(context)).model_copy(deep=True)
-            validate(proposal, assets, plan.constraints.max_weight)
+            if benchmark == "EB" and proposal.weights != {"SPY":.6,"IEF":.4}:
+                raise ValueError("invalid contextual target")
+            validate(proposal, assets, 1 if benchmark == "EB" else plan.constraints.max_weight)
             target = proposal
             emit("target")
             warnings.extend(f"{day} {message}" for message in target.warnings)
@@ -441,6 +485,7 @@ def _replay(reader, config, strategy):
                 emit("terminal_skip")
         except (ValueError, RuntimeError, TimeoutError) as exc:
             error = str(exc)
+            failure_code = getattr(exc, "code", "decision_failed")
             invalid = True
             warnings.append(f"{day} {error}")
             emit("skipped", error)
@@ -450,9 +495,9 @@ def _replay(reader, config, strategy):
             removed=tuple(a for a in prior_assets if a not in assets),
             feature_cutoff=features.index[-1].date() if len(features) else None,
             start=returns.index.min().date() if len(returns) else None,
-            end=day if len(returns) else None, observations=len(returns.dropna()), input_hash=input_hash,
+            end=returns.index[-1].date() if len(returns) else None, observations=len(returns.dropna()), input_hash=input_hash,
             state=state, fit_id=fit.identifier if fit else None, filtered=filtered, predicted=predicted, executable_prediction=executable,
-            target=target, failure=error))
+            target=target, failure=error, failure_code=failure_code))
     emit("complete")
     scheduled = len(marks)-1
     available = sum(m.eligible_for_inference for m in marks)

@@ -229,19 +229,19 @@ class ResearchReader:
                 frames.append(frame)
         return pd.concat(frames).loc[:through]
 
-    def decision(self,*,as_of:date,split_id:str,configuration_hash:str,purpose:str,universe:Literal["primary","extended"]="primary",
+    def decision(self,*,as_of:date,split_id:str,configuration_hash:str,purpose:str,universe:Literal["primary","extended","equity_bond"]="primary",
                  window:int|None=None):
         self._authorize(split_id,configuration_hash,purpose)
-        if universe not in {"primary","extended"} or (window is not None and window<1):
+        if universe not in {"primary","extended","equity_bond"} or (window is not None and window<1):
             raise ValueError("invalid universe or decision window")
-        assets=getattr(self.plan.universe,universe)
+        assets=("SPY","IEF") if universe=="equity_bond" else getattr(self.plan.universe,universe)
         columns=list(dict.fromkeys((*assets,*self.plan.universe.regime_features)))
         prices=self._permitted_prefix(as_of,columns)
         if not len(prices) or prices.index[-1].date()!=as_of:
             raise ValueError("decision must be an observed calendar session")
         mask=eligible_mask(prices,assets,self.plan.universe.min_complete_returns,self.plan.universe.min_predecision_completeness)
         eligible=tuple(t for t in assets if mask.iloc[-1][t])
-        if universe=="primary" and eligible!=assets:
+        if universe in {"primary","equity_bond"} and eligible!=assets:
             eligible=()
         if eligible:
             joint_quotes = prices[list(eligible)].where(prices[list(eligible)].notna().all(axis=1), axis=0)

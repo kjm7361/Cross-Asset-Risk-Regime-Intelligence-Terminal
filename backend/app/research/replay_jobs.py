@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from ..execution.jobs import Context, Jobs
+from .benchmarks import Benchmark, Code, REGISTRY
 from .schemas import Frozen
 from .walkforward import Config, EqualWeight, FixedWeight, Result, Weights, frozen_reader, run
 
@@ -12,7 +13,7 @@ from .walkforward import Config, EqualWeight, FixedWeight, Result, Weights, froz
 class Request(Frozen):
     experiment: UUID = Field(default_factory=uuid4)
     config: Config = Field(default_factory=Config)
-    strategy: Literal["reference_equal", "reference_fixed"] = "reference_equal"
+    strategy: Code | Literal["reference_equal", "reference_fixed"] = "reference_equal"
     weights: Weights | None = None
 
     @model_validator(mode="after")
@@ -27,7 +28,10 @@ class ReplayRoute:
 
     @staticmethod
     def endpoint(request):
-        strategy = EqualWeight() if request.weights is None else FixedWeight(request.weights)
+        if request.strategy in REGISTRY:
+            strategy = Benchmark(request.strategy)
+        else:
+            strategy = EqualWeight() if request.weights is None else FixedWeight(request.weights)
         return run(request.config, strategy).model_copy(update={"experiment": request.experiment})
 
 
@@ -48,12 +52,12 @@ class ReplayJobs(Jobs):
                          retention=900, identity=identity)
         self.max_result_bytes = 8_000_000
 
-    def enqueue(self, request: Request):
+    def enqueue(self, request: Request, parent="local"):
         split = frozen_reader().plan.split.validation
         if not split.start <= request.config.through <= split.end:
             raise PermissionError("validation only")
         context = Context(experiment_id=str(request.experiment))
-        return self.submit(ReplayTool, request.model_copy(deep=True), context, None)
+        return self.submit(ReplayTool, request.model_copy(deep=True), context, parent)
 
     def result(self, ident: str):
         with self.lock:
