@@ -1,0 +1,45 @@
+# Project status
+
+## Current checkpoint
+
+Milestones 1–3 and Milestone 4 Phases 1–3 are complete. Branch `milestone-4-phase-3` integrates both Phase 2 tips at `de271c9518a8a47de145c0291cd5587c68db826e`. Phase 3 changes are in the working tree. The [Phase 3 report](MILESTONE_4_PHASE_3_REPORT.md) records 288 passing backend tests, 19 new cases, seven independent references, five frontend tests, strict TypeScript and a successful production build. The next development task is Phase 4 conventional benchmark strategies.
+
+## Recovery record · 2026-12-20
+
+## Repository
+
+| Ref | Verified commit |
+| --- | --- |
+| Checked-out `milestone-4-phase-2` | `3bc7f07e655927919e9e0d5a48922b2ea1e8e4f3` |
+| GitHub `main`, PR #3 merge | `3f5facea24a566a43d673440f020b83e21828c4f` |
+| GitHub `milestone-4-phase-2`, PR #3 head | `e4b4fb10db38917df63cd786bf0d014ae61d53ff` |
+| Local `main` | `f6da1eb62c570c14827b8646be94f8756388a07d` |
+
+The fetch and live ref comparison confirmed the merge and PR head. The checked-out branch and GitHub main each have one unique commit after their shared Phase 2 implementation. The local-only acceptance commit adds joint-history eligibility, its test, documentation and browser harness refinements. Local main is four commits behind GitHub main. The worktree was clean at entry. There are no stashes. Git lists a prunable detached Phase 9 worktree under `/private/tmp/axiom-phase9-baseline`. All branch tips and existing work were preserved.
+
+## Recovery verification
+
+| Check | Result |
+| --- | --- |
+| Complete backend suite | 269 passed, 0 failed, 0 skipped, 980 warnings, 5.71 s |
+| Research protocol and dataset subset | 47 passed, 0 failed, 0 skipped, included in the full suite |
+| Independent mathematical references | 7 passed, 0 failed, 17 unrelated tests deselected |
+| Frontend unit suite | 5 passed, 0 failed, 0 skipped, one Node module-type warning |
+| Strict TypeScript | Passed with `--noEmit --strict --incremental false` |
+| Production build | Passed with Next.js 15.5.29 and the checked-out revision embedded |
+| Chromium and Docker runtime | Outside the recovery rerun. The Phase 2 report records prior Chromium acceptance. |
+
+The full backend run used an isolated temporary cache with real marks through 2021-12-31 and a deterministic synthetic ETF extension for legacy tests requiring later dates. No quarantined strategy performance was fitted or evaluated. The test warnings include numerical-library deprecations, TestClient compatibility and sandbox CPU detection. No regression or missing dependency blocked the required checks. The live frozen reader returned a 252-session decision window for all 11 primary ETFs through validation end and rejected the first quarantine date. The test suite covers post-cutoff mutations, validation outcome gating and quarantine reader isolation.
+
+## Frozen dataset
+
+- Snapshot `b2cf62c27d1e5e43f72c7999151b5033409a60506c75ac4668e4b9d9d1a00d2f`, source `ds_9f1fbdd3cb0e`, split `daily-2007-2017-2021-2026-v1`.
+- Source logical SHA-256 `9f1fbdd3cb0ed53e091280f674775702255ca7c89debe5b117867c1001ab9b3f`. Canonical plan SHA-256 `e82b07ecdc6fc5b0b36a31d1e6563e7810fd50a299a837f7153debdabccf61ae`.
+- Local manifest matched the tracked manifest byte-for-byte. All three partition byte hashes and Parquet footer row counts matched. The pinned processed cache and independent raw acquisition byte hashes matched the provenance record. Snapshot files are local and ignored by Git.
+- Training has 2,702 sessions from 2007-04-11 to 2017-12-29. Validation has 1,008 sessions from 2018-01-02 to 2021-12-31. Quarantine has 1,219 sessions from 2022-01-03 to 2026-11-10. The manifest records 4,929 sessions, 78,864 observed marks and 78,848 structurally usable adjacent returns for 16 extended and 11 primary ETFs. Quarantine verification used hashes and footer metadata only.
+
+## Outstanding work and limitations
+
+The current runner supports local validation with zero-cost gross accounting. Conventional and conditional strategy suites, proportional cost application, paired inference, ablations, the research UI and controlled evaluation remain open.
+
+The historical dataset has revised adjusted closes, incomplete publication metadata, no original point-in-time vintages and an ETF universe subject to selection and survivorship bias. Primary models exclude FRED. Quarantine overlaps earlier application use and needs a genuinely unseen independent or prospective counterpart for confirmation. Phase 4–8 strategy and inference experiments, Phase 9 research workspace, and Phase 10 confirmation are pending. See the [checklist](DEVELOPMENT_CHECKLIST.md).

@@ -67,7 +67,7 @@
   - [x] Document 58 API operations, release evidence, architecture, reproducibility, security findings and unavailable Docker runtime.
   - [x] Preserve proposed Milestone 4 and multi-agent plans as future research.
 
-## Future master roadmap
+## Master roadmap
 
 - [ ] **Milestone 4 · Walk-Forward Research Experiments.** Locked model selection and evaluation, static and rolling benchmarks, measured costs and turnover, statistical tests and ablations. [Research plan](MILESTONE_4_RESEARCH_PLAN.md)
   - [x] Phase 1 · Research Design and Hypotheses. Define the primary and secondary tests, data, strategies, delayed execution and inference. Verify typed manifests and deny final-test execution. [Phase 1 report](MILESTONE_4_PHASE_1_REPORT.md)
@@ -75,6 +75,15 @@
     - [x] Verify the frozen manifest, all 16 ETF coverage records, provenance, deterministic hashes and shared-history eligibility.
     - [x] Verify historical access cutoffs and quarantine safeguards. The 2022–2026 interval was previously visible and cannot serve as a genuinely unseen confirmatory sample.
     - [x] Pass 269 backend tests, seven independent mathematical benchmarks, five frontend tests, strict TypeScript, production build and Chromium integration.
+    - [x] Recover the verified GitHub checkpoint and local acceptance commit. Confirm all frozen partition hashes. Rerun 269 backend tests, 47 research checks as a subset, seven mathematical references, five frontend tests, strict TypeScript and the production build. [Recovery status](PROJECT_STATUS.md)
+  - [x] Phase 3 · Walk-Forward Backtesting Engine. [Implementation and verification](MILESTONE_4_PHASE_3_REPORT.md). 288 backend tests passed, including 19 new tests. Built the authorized XNYS event loop with independent refit and rebalance schedules, rolling and expanding windows, frozen forward-filter state, delayed fills, drift, gap-aware marks, durable state and reproducible decision records. Verify cutoff and mutation invariance. [Execution protocol](EXPERIMENTAL_PROTOCOL.md)
+  - [ ] Phase 4 · Benchmark Portfolio Strategies. Implement prespecified conventional methods on aligned schedules and return opportunities.
+  - [ ] Phase 5 · Regime-Aware Portfolio Strategies. Implement hard, weighted, predictive-mixture, shrinkage, risk-parity and CVaR arms.
+  - [ ] Phase 6 · Transaction Costs and Execution. Implement drift-adjusted half-L1 turnover, multiplicative costs, sensitivities and implementation diagnostics.
+  - [ ] Phase 7 · Statistical Performance Evaluation. Implement paired Sharpe, covariance and tail losses, block-bootstrap intervals and multiplicity controls.
+  - [ ] Phase 8 · Model Ablation and Robustness Studies. Prespecify variants and evaluate model components, constraints, schedules and costs on authorized data.
+  - [ ] Phase 9 · Research Experiment Laboratory UI. Add asynchronous configuration, comparison, results, ablations and reproducible exports.
+  - [ ] Phase 10 · Controlled Final Evaluation and Research Report. Freeze the selected protocol. Confirm only on independently controlled unseen or prospective data. Report exploratory evidence and pending confirmation if a valid sample is unavailable.
 - [ ] **Milestone 5 · Advanced Models and UI/UX Redesign.** Regime-dependent accents and a global ribbon, ink and paper themes, Terminal and Report density, Geist and JetBrains Mono, keyboard-first command palette, and selective Visx/D3 use. Preserve and improve fan charts, time-travel dependency graphs, regime-shaded time series, underwater drawdown, signed contributions, methodology popovers, the API-backed scenario sandbox, reproducibility footer, responsive design and accessibility.
 - [ ] **Milestone 6 · Multi-Agent Research Architecture.** Central orchestrator, specialist solvers, critic and judge, typed tools, iterative correction, communication traces, timelines and the Agent Intelligence Center. [Integration plan](MULTI_AGENT_INTEGRATION_PLAN.md)
 - [ ] **Milestone 7 · Agent Evaluation and Benchmarking.** Compare single-model, tool-enhanced, solver–critic, solver–critic–judge and specialist-agent systems. Measure numerical accuracy, constraint violations, unsupported claims, corrections, latency, repeated-trial reliability, tokens and costs. Run architecture ablations.

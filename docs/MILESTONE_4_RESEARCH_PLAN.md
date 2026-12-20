@@ -13,6 +13,6 @@ The primary confirmatory comparison is R3 predictive-mixture minimum variance ag
 - [Literature framework](RESEARCH_LITERATURE_FRAMEWORK.md) links the supporting scholarship.
 - [Phase 1 report](MILESTONE_4_PHASE_1_REPORT.md) documents implementation scope and verification.
 
-Phase 2 will prepare and physically separate the data. Phase 3 will implement the walk-forward runner. Later phases will implement costs, statistical evaluation, ablations and the experiment laboratory. No locked experiment is part of Phase 1.
+Phase 2 prepared and physically separated the data. [Phase 3](MILESTONE_4_PHASE_3_REPORT.md) implemented the validation runner. Later phases will implement costs, statistical evaluation, ablations and the experiment laboratory. No locked experiment is part of Phase 1.
 
 Future agents can explain versioned manifests, request allowed quantitative calculations, and critique completed authorized results. Preserve experiment and request/job links from Phase 9. The future registry must keep locked empirical returns and private agent-evaluation keys outside model selection tools. Milestones 6–8 remain separate proposed work. See the [multi-agent integration plan](MULTI_AGENT_INTEGRATION_PLAN.md).

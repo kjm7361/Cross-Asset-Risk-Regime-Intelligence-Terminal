@@ -1,0 +1,63 @@
+"""Local developer jobs. No research route is registered on the application."""
+from uuid import UUID, uuid4
+from typing import Literal
+
+from pydantic import Field, model_validator
+
+from ..execution.jobs import Context, Jobs
+from .schemas import Frozen
+from .walkforward import Config, EqualWeight, FixedWeight, Result, Weights, frozen_reader, run
+
+
+class Request(Frozen):
+    experiment: UUID = Field(default_factory=uuid4)
+    config: Config = Field(default_factory=Config)
+    strategy: Literal["reference_equal", "reference_fixed"] = "reference_equal"
+    weights: Weights | None = None
+
+    @model_validator(mode="after")
+    def check_strategy(self):
+        if (self.strategy == "reference_fixed") != (self.weights is not None):
+            raise ValueError("provide weights only for the fixed strategy")
+        return self
+
+
+class ReplayRoute:
+    response_model = Result
+
+    @staticmethod
+    def endpoint(request):
+        strategy = EqualWeight() if request.weights is None else FixedWeight(request.weights)
+        return run(request.config, strategy).model_copy(update={"experiment": request.experiment})
+
+
+class ReplayTool:
+    ident = "research.validation"
+    route = ReplayRoute
+
+
+def identity():
+    reader = frozen_reader()
+    return (reader.manifest.snapshot_id, *((reader.path / name).stat().st_mtime_ns
+            for name in ("training.parquet", "validation.parquet")))
+
+
+class ReplayJobs(Jobs):
+    def __init__(self):
+        super().__init__(workers=1, queue=2, max_bytes=16_000_000, timeout=120,
+                         retention=900, identity=identity)
+        self.max_result_bytes = 8_000_000
+
+    def enqueue(self, request: Request):
+        split = frozen_reader().plan.split.validation
+        if not split.start <= request.config.through <= split.end:
+            raise PermissionError("validation only")
+        context = Context(experiment_id=str(request.experiment))
+        return self.submit(ReplayTool, request.model_copy(deep=True), context, None)
+
+    def result(self, ident: str):
+        with self.lock:
+            row = self.lookup(ident)
+            if row["status"] != "completed":
+                raise ValueError(row["status"])
+            return Result.model_validate_json(row["result"])

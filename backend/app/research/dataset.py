@@ -256,6 +256,14 @@ class ResearchReader:
         return DecisionData(self.manifest.snapshot_id,as_of,eligible,prices[list(assets)].tail(window) if window else prices[list(assets)],
             returns(False),returns(True),build_features(prices),split_id,purpose)
 
+    def validation_marks(self, *, through: date, split_id: str, configuration_hash: str, purpose: str):
+        """Accounting only. Include the opening mark but no cross-boundary return."""
+        self._authorize(split_id, configuration_hash, purpose)
+        interval = self.plan.split.validation
+        if not interval.start <= through <= interval.end:
+            raise PermissionError("marks must stay inside validation")
+        return self._permitted_prefix(through).loc[interval.start:through].copy()
+
     def validation_outcomes(self,*,fill:date,interval:Interval,split_id:str,configuration_hash:str,purpose:str):
         self._authorize(split_id,configuration_hash,purpose)
         if not (fill < interval.start and self.plan.split.validation.start <= interval.start
