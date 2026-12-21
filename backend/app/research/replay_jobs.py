@@ -1,12 +1,13 @@
-"""Local developer jobs. No research route is registered on the application."""
+"""Bounded validation jobs for developers."""
 from uuid import UUID, uuid4
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import StrictBool, Field, model_validator
 
 from ..execution.jobs import Context, Jobs
 from .benchmarks import Benchmark, Code, REGISTRY
 from .conditional import REGIMES, RegimeCode, RegimeStrategy
+from .costs import Proportional, sensitivity
 from .schemas import Frozen
 from .walkforward import Config, EqualWeight, FixedWeight, Result, Weights, frozen_reader, run
 
@@ -15,10 +16,14 @@ class Request(Frozen):
     experiment: UUID = Field(default_factory=uuid4)
     config: Config = Field(default_factory=Config)
     strategy: Code | RegimeCode | Literal["reference_equal", "reference_fixed"] = "reference_equal"
+    cost: Proportional | None = None
+    sensitivity: StrictBool = False
     weights: Weights | None = None
 
     @model_validator(mode="after")
     def check_strategy(self):
+        if self.cost and self.sensitivity:
+            raise ValueError("choose one policy or the full sensitivity grid")
         if self.strategy in REGIMES and not self.config.hmm:
             raise ValueError("regime strategies require hmm=true")
         if (self.strategy == "reference_fixed") != (self.weights is not None):
@@ -37,7 +42,12 @@ class ReplayRoute:
             strategy = Benchmark(request.strategy)
         else:
             strategy = EqualWeight() if request.weights is None else FixedWeight(request.weights)
-        return run(request.config, strategy).model_copy(update={"experiment": request.experiment})
+        result = run(request.config, strategy).model_copy(update={"experiment": request.experiment})
+        if request.sensitivity:
+            return sensitivity(result)
+        if request.cost:
+            return sensitivity(result, (request.cost.bps,))
+        return result
 
 
 class ReplayTool:

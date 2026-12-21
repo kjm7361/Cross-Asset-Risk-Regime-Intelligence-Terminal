@@ -4,6 +4,7 @@ from pydantic import model_validator
 
 from ..execution.jobs import JobStatus
 from .benchmarks import Code, Definition, REGISTRY, validate_config
+from .costs import RATES, Proportional
 from .conditional import REGIMES, RegimeCode
 from .replay_jobs import ReplayJobs, Request
 from .walkforward import Result, ROOT
@@ -21,6 +22,11 @@ class Submission(Request):
         plan = load_plan(ROOT/"research/configs/m4-phase1-design-v1.json")
         validate_config(self.strategy, self.config, plan)
         return self
+
+
+@router.get("/costs")
+def costs() -> list[Proportional]:
+    return [Proportional(bps=k) for k in RATES]
 
 
 @router.get("")
