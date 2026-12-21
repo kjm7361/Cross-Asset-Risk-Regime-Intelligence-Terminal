@@ -20,6 +20,7 @@ from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
 from ..regimes import alignment, filtered_probabilities, fit_gaussian_hmm
+from .costs import Scenario, turnover as one_way
 from .dataset import ResearchReader, Snapshot
 from .policy import load_plan
 from .schemas import Digest, Frozen, Model, Revision, Seed
@@ -291,6 +292,7 @@ class Event(Frozen):
 
 
 class Result(Frozen):
+    scenarios: tuple[Scenario, ...] = ()
     experiment: UUID
     config: Config
     provenance: dict
@@ -335,9 +337,7 @@ class ZeroCost:
 
 
 def trade(state, target, prices, policy: CostPolicy = ZeroCost()):
-    names = state.weights.keys() | target.keys()
-    turnover = (state.cash/state.nav + sum(abs(target.get(a, 0)-state.weights.get(a, 0))
-                                         for a in sorted(names))) / 2
+    turnover = one_way(dict(state.weights, CASH=state.cash/state.nav), target)
     investable = state.nav - policy.charge(state.nav, turnover)
     values = {a: investable*w for a, w in target.items() if w}
     shares = {a: v/prices[a] for a, v in values.items()}
