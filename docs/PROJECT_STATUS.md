@@ -1,8 +1,17 @@
 # Project status
 
-## Current checkpoint
+## Current checkpoint · 2026-12-21
 
-Milestones 1–3 and Milestone 4 Phases 1–3 are complete. Branch `milestone-4-phase-3` integrates both Phase 2 tips at `de271c9518a8a47de145c0291cd5587c68db826e`. Phase 3 changes are in the working tree. The [Phase 3 report](MILESTONE_4_PHASE_3_REPORT.md) records 288 passing backend tests, 19 new cases, seven independent references, five frontend tests, strict TypeScript and a successful production build. The next development task is Phase 4 conventional benchmark strategies.
+Milestones 1–3 and Milestone 4 Phases 1–6 complete locally on milestone-4-phase-6. Phase 5 base 784b1cb, proportional accounting f4b96ff, API and driver 214d9ae, tested revision fcff474. No push or merge. [Phase 6 report](MILESTONE_4_PHASE_6_REPORT.md) · [Verification](TRANSACTION_COST_VALIDATION.md) · [Ledger](EXECUTION_ACCOUNTING.md).
+
+Frozen ds_9f1fbdd3cb0e manifest and all partition hashes matched. All 13 monthly zero-cost references reproduced. 125 validation cases, 1,007 paired daily outcomes and two executable monthly R3 fallbacks. 360 backend and five frontend tests passed, including seven independent mathematical references in the backend suite. Strict TypeScript, production build and Chromium passed. Generated artifacts remain ignored. No pending source changes at handoff.
+
+Next after review, begin Phase 7 by testing paired daily mask alignment on scenario balances and gross mark eligibility against docs/STATISTICAL_EVALUATION_PLAN.md. Preserve the 10 bps R3 versus E net Sharpe contrast, distinguish opening funding from daily intervals, and keep quarantine sealed. No inference or candidate selection has been performed.
+
+## Historical Phase 5 handoff
+
+
+Milestones 1–3 and Milestone 4 Phases 1–5 are complete. Local branch `milestone-4-phase-5` builds on Phase 4 commit `9cb538b`, which includes GitHub main `02ceb2d`. Phase 4 and Phase 5 remain local. Verified source `1344e10956149583344beb32ff9b8a25b52506ca` passed 340 backend tests, seven independent references, five frontend tests, strict TypeScript, production build and browser regression. The [Phase 5 report](MILESTONE_4_PHASE_5_REPORT.md) records 100% matched daily coverage and two executed R3 fallbacks among 48 fills. The terminal signal also fell back. Gross observations are provisional. Phase 6 transaction costs and execution are next.
 
 ## Recovery record · 2026-12-20
 
@@ -40,6 +49,6 @@ The full backend run used an isolated temporary cache with real marks through 20
 
 ## Outstanding work and limitations
 
-The current runner supports local validation with zero-cost gross accounting. Conventional and conditional strategy suites, proportional cost application, paired inference, ablations, the research UI and controlled evaluation remain open.
+The current runner supports local validation with zero-cost gross accounting. Proportional cost application, paired inference, ablations, the research UI and controlled evaluation remain open.
 
-The historical dataset has revised adjusted closes, incomplete publication metadata, no original point-in-time vintages and an ETF universe subject to selection and survivorship bias. Primary models exclude FRED. Quarantine overlaps earlier application use and needs a genuinely unseen independent or prospective counterpart for confirmation. Phase 4–8 strategy and inference experiments, Phase 9 research workspace, and Phase 10 confirmation are pending. See the [checklist](DEVELOPMENT_CHECKLIST.md).
+The historical dataset has revised adjusted closes, incomplete publication metadata, no original point-in-time vintages and an ETF universe subject to selection and survivorship bias. Primary models exclude FRED. Quarantine overlaps earlier application use and needs a genuinely unseen independent or prospective counterpart for confirmation. Phase 6–8 execution and inference experiments, Phase 9 research workspace, and Phase 10 confirmation are pending. See the [checklist](DEVELOPMENT_CHECKLIST.md).

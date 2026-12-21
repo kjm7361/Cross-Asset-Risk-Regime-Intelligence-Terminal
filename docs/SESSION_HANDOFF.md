@@ -1,9 +1,19 @@
 # Session handoff
 
-Milestone 4 Phase 3 followed the Phase 2 recovery and shared-history acceptance fix. Branch `milestone-4-phase-3` includes both the GitHub merge and local acceptance commit. The integrated base is `de271c9518a8a47de145c0291cd5587c68db826e`. The recovery documents and Phase 3 modifications remain uncommitted.
+## Current checkpoint · 2026-12-21
 
-The validation-only runner lives in `backend/app/research/walkforward.py`. The Phase 2 reader gained validation marks in `dataset.py`. Local bounded jobs use `replay_jobs.py`. See `backend/tests/test_walkforward.py`, `backend/benchmarks/walkforward.py`, the [implementation report](MILESTONE_4_PHASE_3_REPORT.md), and [status](PROJECT_STATUS.md). The checklist, research plan, context and handoff reflect the new phase.
+Milestones 1–3 and Milestone 4 Phases 1–6 complete locally on milestone-4-phase-6. Phase 5 base 784b1cb, proportional accounting f4b96ff, API and driver 214d9ae, tested revision fcff474. No push or merge. [Phase 6 report](MILESTONE_4_PHASE_6_REPORT.md) · [Verification](TRANSACTION_COST_VALIDATION.md) · [Ledger](EXECUTION_ACCOUNTING.md).
 
-Verification passed 288 backend tests including 19 new cases, seven independent mathematical references, five frontend tests, strict TypeScript and the production build. Full-suite legacy dates used synthetic prices after 2021. Real validation benchmarks covered both universes and schedules. The quarantine was checked only by file digest.
+Frozen ds_9f1fbdd3cb0e manifest and all partition hashes matched. All 13 monthly zero-cost references reproduced. 125 validation cases, 1,007 paired daily outcomes and two executable monthly R3 fallbacks. 360 backend and five frontend tests passed, including seven independent mathematical references in the backend suite. Strict TypeScript, production build and Chromium passed. Generated artifacts remain ignored. No pending source changes at handoff.
 
-Next, read [benchmark definitions](BENCHMARK_STRATEGIES.md) and [execution protocol](EXPERIMENTAL_PROTOCOL.md). Begin Phase 4 with conventional strategy contracts and independent tests for A, B and the training-frozen C target. Follow with D, E, F and the separate EB diagnostic. Preserve the 30% cap for the main comparisons and treat EB separately. Phase 5 owns conditional strategy support and Phase 6 owns nonzero costs. Keep confirmation pending until an independently controlled unseen or prospective sample exists.
+Next after review, begin Phase 7 by testing paired daily mask alignment on scenario balances and gross mark eligibility against docs/STATISTICAL_EVALUATION_PLAN.md. Preserve the 10 bps R3 versus E net Sharpe contrast, distinguish opening funding from daily intervals, and keep quarantine sealed. No inference or candidate selection has been performed.
+
+## Historical Phase 5 handoff
+
+Milestone 4 Phase 5 is complete locally on milestone-4-phase-5. Implementation 1344e10 follows local Phase 4 commit 9cb538b. GitHub main was 02ceb2d at verification. Neither Phase 4 nor Phase 5 was published during this work. Documentation follows the source commit separately.
+
+Read the [Phase 5 report](MILESTONE_4_PHASE_5_REPORT.md), [validation record](REGIME_STRATEGY_VALIDATION.md), [strategy contracts](REGIME_AWARE_STRATEGIES.md) and [predictive methodology](PREDICTIVE_MIXTURE_METHODOLOGY.md). Sources include backend/app/research/conditional.py, walkforward.py, benchmarks.py, replay_jobs.py and benchmark_routes.py, backend/app/regimes.py, backend/tests/test_conditional.py and backend/benchmarks/regime_validation.py. Verified experiment IDs in the report point to ignored JSON in data/research/results/phase5.
+
+340 backend cases passed, including 26 new tests. Seven independent references, five frontend cases, strict TypeScript, build and Chromium passed. All matched pairs shared 1,007 daily outcomes. The R3 support failure on two executable signals and one terminal signal produced exact E targets. No search or confirmatory inference occurred.
+
+Next task after review is Milestone 4 Phase 6. Start with independent fill-level tests for half-L1 turnover including opening cash, multiplicative wealth deduction, gross versus net reconciliation and delayed fills. Apply the frozen 10 bps convention and declared sensitivities in that phase. Preserve the original zero-cost path, E comparator, fallback records and quarantine restrictions.

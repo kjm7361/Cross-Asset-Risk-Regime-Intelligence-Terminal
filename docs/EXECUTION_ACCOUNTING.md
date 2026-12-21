@@ -1,0 +1,17 @@
+# Auditing an experiment
+
+1. Use the parent experiment UUID, provenance, revision, config and configuration_hash. Each scenario adds a hash over the parent hash, accounting source digest and serialized policy. The parent stays gross for backward compatibility, including zero execution costs. Read paid amounts only from the chosen scenario.
+2. Join decisions by close date to executions by signal and to scenario settlements by signal. This key is unique per run. The decision includes solver, fallback and frozen weights. The order records requested and actual close, delayed dates, pretrade weights, target and first scheduled outcome. A missing common close delays the unchanged order. A replacement signal cancels it and the final mark expires it. Both leave no settlement. The last eligible preceding signal can fund the opening close. No terminal sale occurs.
+3. Mark old shares through the fill close. At zero cash yield each drifted weight is wᵢ(1+rᵢ)/(1+Σwⱼrⱼ), with cash return zero. New shares earn their first interval after the fill. Use the settlement before and after values to verify each signed trade W⁺wᵢ − W⁻vᵢ. Posttrade weights equal the target with zero cash. Purchases and sales exclude cash. Their signed net plus the cash change equals minus the fee. Weight changes are theoretical. Allocation sums allow 1e−10 absolute error, turnover reconciliation 1e−12 and trade balance 3e−10 of pretrade wealth.
+4. Join scenario balances to gross marks by day. Net shares and cash equal gross shares and cash times the running product of (1 − c). Thus net NAV / gross NAV equals that product, checked to 1e−12 relative error. Daily net return uses current post-fee NAV divided by prior marked net NAV minus one. Opening funding affects NAV, cumulative return and CAGR. There is no prior within-partition close for the first mark. A missing mark has null NAV and no daily return. Resumption preserves the multi-session change in gap_return. Apply the parent eligible_for_inference mask to daily comparisons. Incomplete terminal wealth remains unavailable.
+5. Verify initial + investment gains − paid = net NAV. Nominal fees sum debits. The terminal wealth difference includes subsequent gains or losses on those debits. Compounded drag equals one minus the factor product. The [statistical plan](STATISTICAL_EVALUATION_PLAN.md) specifies 252 times mean, sample SD times √252, zero risk-free rate, CAGR over elapsed intervals and drawdown relative to the running peak including initial capital.
+
+## Local API
+
+GET /api/benchmarks/costs lists policies. POST /api/benchmarks/validate or /api/benchmarks/jobs accepts for example
+
+```json
+{"strategy":"R3","config":{"hmm":true},"sensitivity":true}
+```
+
+For just the primary scenario replace sensitivity with "cost" set to {"bps":10}. Omitting both preserves gross-only execution. Use one bounded job per strategy. GET /api/benchmarks/jobs/{id} returns status, DELETE requests cancellation and GET /api/benchmarks/jobs/{id}/result returns the typed experiment including scenarios, summaries and ledgers. Group summaries by strategy and policy only after checking data, schedule and opportunity masks. Jobs retain one worker, two queued slots, 120 seconds timeout, 16 MB result limit and 900 seconds retention. Running cancellation discards the eventual result and does not preempt numerical code. No client-supplied tape or partition override is accepted.

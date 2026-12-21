@@ -88,8 +88,8 @@ def state_interpretations(features: pd.DataFrame, states: np.ndarray, n_states: 
 HMM_CACHE = Cache(4_000_000, ttl=600, max_entries=64)
 
 
-def fit_gaussian_hmm(x, states: int, seed: int, *, iterations: int = 300) -> GaussianHMM:
-    key = ("gaussian-hmm-full-v1", x.shape, x.dtype.str, x.strides, sha256(x.tobytes()).digest(), states, seed, iterations)
+def fit_gaussian_hmm(x, states: int, seed: int, *, iterations: int = 300, scope=None) -> GaussianHMM:
+    key = ("gaussian-hmm-full-v1", scope, x.shape, x.dtype.str, x.strides, sha256(x.tobytes()).digest(), states, seed, iterations)
 
     def fit():
         model = GaussianHMM(n_components=states, covariance_type="full", n_iter=iterations, tol=1e-4,
