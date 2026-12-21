@@ -79,7 +79,7 @@
   - [x] Phase 3 · Walk-Forward Backtesting Engine. [Implementation and verification](MILESTONE_4_PHASE_3_REPORT.md). 288 backend tests passed, including 19 new tests. Built the authorized XNYS event loop with independent refit and rebalance schedules, rolling and expanding windows, frozen forward-filter state, delayed fills, drift, gap-aware marks, durable state and reproducible decision records. Verify cutoff and mutation invariance. [Execution protocol](EXPERIMENTAL_PROTOCOL.md)
   - [x] Phase 4 · Benchmark Portfolio Strategies. Verified A–F and contextual EB, 314 backend tests and 1,007 paired daily intervals. [Report](MILESTONE_4_PHASE_4_REPORT.md) · [Validation](BENCHMARK_VALIDATION.md)
   - [x] Phase 5 · Regime-Aware Portfolio Strategies. R1–R6 verified with 340 backend tests and 100% paired daily coverage. [Report](MILESTONE_4_PHASE_5_REPORT.md) · [Validation](REGIME_STRATEGY_VALIDATION.md)
-  - [ ] Phase 6 · Transaction Costs and Execution. Implement drift-adjusted half-L1 turnover, multiplicative costs, sensitivities and implementation diagnostics.
+  - [x] Phase 6 · Transaction Costs and Execution. 360 backend tests, 65 monthly and 60 quarterly validation cases, all 13 gross paths reproduced. [Report](MILESTONE_4_PHASE_6_REPORT.md) · [Cost matrix](COST_SENSITIVITY_ANALYSIS.md)
   - [ ] Phase 7 · Statistical Performance Evaluation. Implement paired Sharpe, covariance and tail losses, block-bootstrap intervals and multiplicity controls.
   - [ ] Phase 8 · Model Ablation and Robustness Studies. Prespecify variants and evaluate model components, constraints, schedules and costs on authorized data.
   - [ ] Phase 9 · Research Experiment Laboratory UI. Add asynchronous configuration, comparison, results, ablations and reproducible exports.

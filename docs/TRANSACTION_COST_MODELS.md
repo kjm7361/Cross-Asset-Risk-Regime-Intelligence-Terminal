@@ -1,0 +1,9 @@
+# Registered proportional costs
+
+The [frozen protocol](EXPERIMENTAL_PROTOCOL.md) specifies a single rate per unit of one-way turnover. For pretrade weights v and target w, include cash and take T = ½ Σ |wᵢ − vᵢ| over the union of instruments. Fully funded long-only vectors give 0 ≤ T ≤ 1. For k basis points set c = k T / 10,000, debit W⁻ c and invest W⁺ = W⁻ (1 − c). The primary rate is 10. Sensitivities are 0, 5, 10, 25 and 50. Zero uses the same calculation.
+
+Moving 60/40 to 40/60 gives T = 0.2. A million at 10 bps pays 200, leaving 999,800. Initial funding gives T = 1 and costs 1,000. The equivalent 5 bps on combined theoretical purchases and sales includes both legs. Never charge that again on actual dollar trades. Optimization penalties are separate and remain disabled.
+
+The existing CostPolicy interface accepts charge(wealth, turnover). Proportional implements it with strict registered rates. The validation overlay uses a single shared gross path per strategy and schedule because the registered decisions depend on weights and observations and scale with capital. Replay requires identical dated decisions, fills and drift. A wealth-dependent strategy, lot size constraint or nonlinear impact model would require in-loop settlement and fresh decisions.
+
+Adjusted-close data cannot identify realized spreads or execution quality. Asset-specific and time-varying costs would need timestamped quotes, trade direction, commissions and intraday volatility. Capacity, participation, square-root impact and Almgren–Chriss studies also need volume curves, depth, parent and child order timestamps, fill prices and independently calibrated temporary and permanent impact. Extend the typed policy inputs and version the protocol before use. None of these effects, taxes, borrow or tracking errors is estimated here.
