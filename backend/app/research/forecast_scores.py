@@ -133,6 +133,16 @@ def tail_inputs(data,stream,w,config):
     return baseline,mixture_tail(mu,sd,np.array([p for s,p in active]),.95),info
 
 
+def holdings(state,assets):
+    # Marks only retain securities with nonzero shares. Targets are dense.
+    if not state or not set(state.weights).issubset(assets):
+        raise ValueError("missing E weights")
+    w = np.array([state.weights.get(a,0.) for a in assets])
+    if np.any(w<0) or not np.isclose(w.sum(),1,rtol=0,atol=1e-10):
+        raise ValueError("invalid E weights")
+    return w
+
+
 def tail_rows(reader,paths,returns,auth,check):
     e,r = paths["E"],paths["R3"]
     fits = {f.signal:f for f in r.fits}
@@ -154,9 +164,7 @@ def tail_rows(reader,paths,returns,auth,check):
                 raise ValueError("missing scheduled model")
             data = reader.decision(as_of=day,window=r.config.model.covariance_sessions,**auth)
             state = targets[day] if day in targets else marks[day]
-            if not state or tuple(state.weights)!=tuple(returns):
-                raise ValueError("missing E weights")
-            w = np.array(list(state.weights.values()))
+            w = holdings(state,tuple(returns))
             base,mix,info = tail_inputs(data,stream,w,r.config)
             if day in scheduled and not np.allclose([info[f"p2_{k}"] for k in range(len(stream.history.columns))],
                                                       scheduled[day].executable_prediction,atol=1e-10,rtol=0):
