@@ -1,10 +1,51 @@
 """Financial diagnostics on the Phase 6 gross and settlement ledgers."""
+from datetime import date
+from pydantic import FiniteFloat
+from .schemas import Frozen
+
 import numpy as np
 import pandas as pd
 
 from ..risk.tail import empirical_tail
 from .costs import metrics
 from .inference import Observation
+
+
+class ChartRow(Frozen):
+    day: date
+    net: FiniteFloat | None
+    gross: FiniteFloat | None
+    relative: FiniteFloat | None
+    volatility: FiniteFloat | None
+    sharpe: FiniteFloat | None
+    drawdown: FiniteFloat | None
+    concentration: FiniteFloat | None
+    turnover: FiniteFloat | None
+    high: bool
+
+
+class Performance(Frozen):
+    net: dict[str,FiniteFloat | None]
+    gross: dict[str,FiniteFloat | None]
+    drawdown: dict[str,date | FiniteFloat | bool | None]
+    relative: FiniteFloat | None
+    high_sessions: int
+    high_mean_loss: FiniteFloat | None
+    high_worst_drawdown: FiniteFloat | None
+    turnover: FiniteFloat
+    average: FiniteFloat | None
+    movement: FiniteFloat
+    paid: FiniteFloat
+    drag: FiniteFloat
+    failures: int
+    cancelled: int
+    violations: int
+    failure_rate: FiniteFloat | None
+    fallback: FiniteFloat | None
+    missing: FiniteFloat
+    concentration: FiniteFloat | None
+    unavailable: dict[str,str]
+    history: list[ChartRow]
 
 
 def scenario(path, bps):
@@ -78,7 +119,7 @@ def performance(path,benchmark,high):
     active = (a-pd.Series(y,dtype=float)).dropna().to_numpy()
     nav = pd.Series([b.nav for b in s.balances],index=days,dtype=float)
     base = pd.Series([b.nav for b in e.balances],index=days,dtype=float)
-    metric = metrics(s.initial,nav.where(nav.notna(),None).astype(object).where(nav.notna(),None).tolist(),
+    metric = metrics(s.initial,[b.nav for b in s.balances],
                      valid.tolist()).model_dump()
     if len(valid) and np.ptp(valid)==0:
         metric.update(sharpe=None,volatility=0. if len(valid)>1 else None)
@@ -95,7 +136,7 @@ def performance(path,benchmark,high):
     flagged = frame.high.fillna(False).astype(bool)
     depths = nav/nav.cummax().clip(lower=s.initial)-1
     stress = a[flagged].dropna()
-    return dict(net=metric,gross=s.gross.model_dump(),drawdown=dd,
+    return Performance(net=metric,gross=s.gross.model_dump(),drawdown=dd,
         relative=metric["nav"]/e.net.nav-1 if metric["nav"] and e.net.nav else None,
         high_sessions=len(stress),high_mean_loss=-stress.mean() if len(stress) else None,
         high_worst_drawdown=depths[stress.index].min() if len(stress) else None,
