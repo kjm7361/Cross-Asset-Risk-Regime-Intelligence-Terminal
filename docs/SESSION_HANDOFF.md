@@ -1,8 +1,10 @@
 # Session handoff
 
-## Current checkpoint · 2026-12-21
+Milestone 4 Phases 1–7 complete locally on milestone-4-phase-7. [Phase 7 report](MILESTONE_4_PHASE_7_REPORT.md) and [reproduction](STATISTICAL_ENGINE_IMPLEMENTATION.md). Runtime c907b5b, test checkpoint 85a05c3. 383 backend and five frontend tests passed. Validation only. Preserve pinned Phase 6 artifacts and keep quarantine sealed. Next after review, prespecify Phase 8 matched ablation configurations and comparison masks before executing any variants.
 
-Milestones 1–3 and Milestone 4 Phases 1–6 complete locally on milestone-4-phase-6. Phase 5 base 784b1cb, proportional accounting f4b96ff, API and driver 214d9ae, tested revision fcff474. No push or merge. [Phase 6 report](MILESTONE_4_PHASE_6_REPORT.md) · [Verification](TRANSACTION_COST_VALIDATION.md) · [Ledger](EXECUTION_ACCOUNTING.md).
+## Historical checkpoint · 2026-12-21
+
+Milestones 1–3 and Milestone 4 Phases 1–7 complete locally on milestone-4-phase-6. Phase 5 base 784b1cb, proportional accounting f4b96ff, API and driver 214d9ae, tested revision fcff474. No push or merge. [Phase 6 report](MILESTONE_4_PHASE_6_REPORT.md) · [Verification](TRANSACTION_COST_VALIDATION.md) · [Ledger](EXECUTION_ACCOUNTING.md).
 
 Frozen ds_9f1fbdd3cb0e manifest and all partition hashes matched. All 13 monthly zero-cost references reproduced. 125 validation cases, 1,007 paired daily outcomes and two executable monthly R3 fallbacks. 360 backend and five frontend tests passed, including seven independent mathematical references in the backend suite. Strict TypeScript, production build and Chromium passed. Generated artifacts remain ignored. No pending source changes at handoff.
 
