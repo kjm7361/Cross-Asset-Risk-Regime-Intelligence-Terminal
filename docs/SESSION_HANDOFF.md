@@ -1,8 +1,12 @@
 # Session handoff
 
-## Current checkpoint · 2026-12-21
+Milestone 4 Phases 1–8 implemented locally on milestone-4-phase-8. Verified source 3ff8e7d from 3b07ac1. [Report](MILESTONE_4_PHASE_8_REPORT.md) · [Resume instructions](ROBUSTNESS_STUDIES.md). All 21 paths and matched diagnostics finished. 406 backend and five frontend tests passed. No pending compute jobs. Cross-schedule ranking and independent review remain open. Keep quarantine sealed. Next after review is Phase 9 research UI.
 
-Milestones 1–3 and Milestone 4 Phases 1–6 complete locally on milestone-4-phase-6. Phase 5 base 784b1cb, proportional accounting f4b96ff, API and driver 214d9ae, tested revision fcff474. No push or merge. [Phase 6 report](MILESTONE_4_PHASE_6_REPORT.md) · [Verification](TRANSACTION_COST_VALIDATION.md) · [Ledger](EXECUTION_ACCOUNTING.md).
+On restart check git status and log, then read the report. From backend run `.venv/bin/python -m app.research.robust_paths` followed by `.venv/bin/python -m app.research.robustness` only if resuming or reproducing. Verified artifacts are data/research/results/phase8/21790a3a-dfcf-463e-a752-873985fb4ffd.json and its -review.json sibling. Preserve original local inputs.
+
+## Historical checkpoint · 2026-12-21
+
+Milestones 1–3 and Milestone 4 Phases 1–7 complete locally on milestone-4-phase-6. Phase 5 base 784b1cb, proportional accounting f4b96ff, API and driver 214d9ae, tested revision fcff474. No push or merge. [Phase 6 report](MILESTONE_4_PHASE_6_REPORT.md) · [Verification](TRANSACTION_COST_VALIDATION.md) · [Ledger](EXECUTION_ACCOUNTING.md).
 
 Frozen ds_9f1fbdd3cb0e manifest and all partition hashes matched. All 13 monthly zero-cost references reproduced. 125 validation cases, 1,007 paired daily outcomes and two executable monthly R3 fallbacks. 360 backend and five frontend tests passed, including seven independent mathematical references in the backend suite. Strict TypeScript, production build and Chromium passed. Generated artifacts remain ignored. No pending source changes at handoff.
 

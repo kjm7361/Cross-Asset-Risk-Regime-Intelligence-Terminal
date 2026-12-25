@@ -14,6 +14,8 @@ from .simulation.routes import router as simulation_router
 from .stress.routes import router as stress_router
 from .regime_risk.routes import router as regime_risk_router
 from .dashboard.routes import router as risk_dashboard_router
+from .research.robust_routes import router as robust_router
+from .research.statistical_routes import router as statistical_router
 from .research.benchmark_routes import router as benchmark_router
 
 app = FastAPI(title=settings.app_name, version="0.1.0")
@@ -24,6 +26,8 @@ app.include_router(stress_router)
 app.include_router(regime_risk_router)
 app.include_router(risk_dashboard_router)
 app.include_router(benchmark_router)
+app.include_router(statistical_router)
+app.include_router(robust_router)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins.split(","), allow_methods=["*"], allow_headers=["*"], expose_headers=["X-Request-ID"])
 
 @app.exception_handler(DataError)

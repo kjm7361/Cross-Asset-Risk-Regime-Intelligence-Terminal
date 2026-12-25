@@ -1,5 +1,9 @@
 # Cross-Asset Risk & Regime Intelligence Terminal
 
+Milestone 4 Phases 1–8 implemented locally on milestone-4-phase-8. Verified source 3ff8e7d from 3b07ac1. [Report](MILESTONE_4_PHASE_8_REPORT.md) · [Resume instructions](ROBUSTNESS_STUDIES.md). All 21 paths and matched diagnostics finished. 406 backend and five frontend tests passed. No pending compute jobs. Cross-schedule ranking and independent review remain open. Keep quarantine sealed. Next after review is Phase 9 research UI.
+
+On restart check git status and log, then read the report. From backend run `.venv/bin/python -m app.research.robust_paths` followed by `.venv/bin/python -m app.research.robustness` only if resuming or reproducing. Verified artifacts are data/research/results/phase8/21790a3a-dfcf-463e-a752-873985fb4ffd.json and its -review.json sibling. Preserve original local inputs.
+
 This research platform connects cross-asset ETF data to reproducible modeling, portfolio construction, risk forecasting, and controlled experiments. It is intended to demonstrate quantitative research, trading, development, risk and portfolio management skills and to support MFE applications.
 
 ## Architecture and quantitative methods
@@ -17,7 +21,7 @@ This research platform connects cross-asset ETF data to reproducible modeling, p
 | 1 · Application Foundation | Complete. App shell, ingestion, ETF universe, adjusted-close returns, cached datasets, baseline analytics and Docker configuration. |
 | 2 · Market Regime Intelligence | Complete. Gaussian HMM, transition and state probabilities, dependence, Ledoit–Wolf shrinkage, PCA, correlation network and chronological safeguards. |
 | 3 · Portfolio and Risk Intelligence | All ten phases complete. Optimization, Portfolio Laboratory, risk analytics, Monte Carlo, stress, regime-aware risk, dashboard, mathematical validation, performance and backend engineering, release verification. |
-| 4 · Walk-Forward Research Experiments | Phases 1–6 complete, including the [validation runner](MILESTONE_4_PHASE_3_REPORT.md) and [conventional benchmarks](MILESTONE_4_PHASE_4_REPORT.md). [Regime strategies](REGIME_AWARE_STRATEGIES.md) complete. [Execution costs](MILESTONE_4_PHASE_6_REPORT.md) complete. Remaining work includes Phase 7 inference, Phase 8 robustness, Phase 9 research UI, Phase 10 controlled evaluation and reporting. |
+| 4 · Walk-Forward Research Experiments | Phases 1–8 complete, including the [validation runner](MILESTONE_4_PHASE_3_REPORT.md) and [conventional benchmarks](MILESTONE_4_PHASE_4_REPORT.md). [Regime strategies](REGIME_AWARE_STRATEGIES.md) complete. [Execution costs](MILESTONE_4_PHASE_6_REPORT.md) complete. Remaining work includes Phase 9 research UI, Phase 10 controlled evaluation and reporting. |
 | 5 · Advanced Models and UI/UX Redesign | Planned after Milestone 4. Organize the application around regimes and preserve real FastAPI connections. |
 | 6 · Multi-Agent Research Architecture | Proposed, subject to Professor Yubai Yuan's feedback. Integrate specialist analytical agents with deterministic tool calls and traceable review. |
 | 7 · Agent Evaluation and Benchmarking | Proposed. Compare single-model, tools, solver–critic, solver–critic–judge, and specialist configurations under matched trials and ablations. |

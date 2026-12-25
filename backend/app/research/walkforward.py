@@ -77,7 +77,8 @@ class Filter:
         # Fixed reduction order keeps independent seeded fits reproducible across snapshot versions.
         with threadpool_limits(limits=1):
             self.hmm = fit_gaussian_hmm(x, model.states, config.seed,
-                scope=(snapshot,day,prefix.index[0],prefix.index[-1],config.model_dump_json(),"forward-rank-v1"))
+                scope=(snapshot,day,prefix.index[0],prefix.index[-1],config.universe,
+                       model.covariance_sessions,model.estimation_window,tuple(prefix),"forward-rank-v1"))
         self.order = alignment(list(prefix), self.hmm.means_)
         params = {name: getattr(self.hmm, name).tolist() for name in
                   ("means_", "covars_", "transmat_", "startprob_")}
@@ -375,7 +376,7 @@ def _replay(reader, config, strategy):
     if benchmark:
         strategy.frozen = None
         strategy.training_end = plan.split.training.end
-        validate_config(benchmark, config, plan)
+        validate_config(benchmark, config, plan, ablation=getattr(strategy,"ablation",False))
     provenance = dict(dataset=plan.dataset.dataset_id, sha256=plan.dataset.sha256,
                       snapshot=reader.manifest.snapshot_id, protocol=plan.protocol_id,
                       revision=plan.revision, split=plan.split.id, plan_hash=plan.configuration_hash(),
@@ -494,7 +495,10 @@ def _replay(reader, config, strategy):
                     if not training_dates.equals(features.index[:-model.covariance_sessions][-len(training_dates):]):
                         raise ValueError("incomplete fitting window")
                     lifecycle = None
+                    fit_clock = perf_counter()
                     lifecycle = Filter(features, day, config, reader.manifest.snapshot_id)
+                    if getattr(strategy, "ablation", False):
+                        strategy.times["fitting"] = strategy.times.get("fitting",0.)+perf_counter()-fit_clock
                     fits.append(lifecycle.fit)
                     emit("refit", lifecycle.fit.identifier)
                 if lifecycle is None or not lifecycle.fit.converged:

@@ -1,5 +1,9 @@
 # Development checklist
 
+Milestone 4 Phases 1–8 implemented locally on milestone-4-phase-8. Verified source 3ff8e7d from 3b07ac1. [Report](MILESTONE_4_PHASE_8_REPORT.md) · [Resume instructions](ROBUSTNESS_STUDIES.md). All 21 paths and matched diagnostics finished. 406 backend and five frontend tests passed. No pending compute jobs. Cross-schedule ranking and independent review remain open. Keep quarantine sealed. Next after review is Phase 9 research UI.
+
+On restart check git status and log, then read the report. From backend run `.venv/bin/python -m app.research.robust_paths` followed by `.venv/bin/python -m app.research.robustness` only if resuming or reproducing. Verified artifacts are data/research/results/phase8/21790a3a-dfcf-463e-a752-873985fb4ffd.json and its -review.json sibling. Preserve original local inputs.
+
 ## Milestones 1 and 2
 
 - [x] Milestone 1 · Application Foundation. Native frontend, backend and data pipeline reverified. Container runtime remains unavailable in the release environment.
@@ -80,8 +84,8 @@
   - [x] Phase 4 · Benchmark Portfolio Strategies. Verified A–F and contextual EB, 314 backend tests and 1,007 paired daily intervals. [Report](MILESTONE_4_PHASE_4_REPORT.md) · [Validation](BENCHMARK_VALIDATION.md)
   - [x] Phase 5 · Regime-Aware Portfolio Strategies. R1–R6 verified with 340 backend tests and 100% paired daily coverage. [Report](MILESTONE_4_PHASE_5_REPORT.md) · [Validation](REGIME_STRATEGY_VALIDATION.md)
   - [x] Phase 6 · Transaction Costs and Execution. 360 backend tests, 65 monthly and 60 quarterly validation cases, all 13 gross paths reproduced. [Report](MILESTONE_4_PHASE_6_REPORT.md) · [Cost matrix](COST_SENSITIVITY_ANALYSIS.md)
-  - [ ] Phase 7 · Statistical Performance Evaluation. Implement paired Sharpe, covariance and tail losses, block-bootstrap intervals and multiplicity controls.
-  - [ ] Phase 8 · Model Ablation and Robustness Studies. Prespecify variants and evaluate model components, constraints, schedules and costs on authorized data.
+  - [x] Phase 7 · Statistical Performance Evaluation. [Report](MILESTONE_4_PHASE_7_REPORT.md).
+  - [x] Phase 8 · Model Ablation and Robustness Studies. [21 configurations and schedule-specific proposals](MILESTONE_4_PHASE_8_REPORT.md). Independent review pending.
   - [ ] Phase 9 · Research Experiment Laboratory UI. Add asynchronous configuration, comparison, results, ablations and reproducible exports.
   - [ ] Phase 10 · Controlled Final Evaluation and Research Report. Freeze the selected protocol. Confirm only on independently controlled unseen or prospective data. Report exploratory evidence and pending confirmation if a valid sample is unavailable.
 - [ ] **Milestone 5 · Advanced Models and UI/UX Redesign.** Regime-dependent accents and a global ribbon, ink and paper themes, Terminal and Report density, Geist and JetBrains Mono, keyboard-first command palette, and selective Visx/D3 use. Preserve and improve fan charts, time-travel dependency graphs, regime-shaded time series, underwater drawdown, signed contributions, methodology popovers, the API-backed scenario sandbox, reproducibility footer, responsive design and accessibility.

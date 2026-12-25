@@ -56,7 +56,7 @@ class Infeasible(ValueError):
     code = "infeasible_allocation"
 
 
-def validate_config(code: Code, config: Config, plan):
+def validate_config(code: Code, config: Config, plan, *, ablation=False):
     model = config.model
     split = plan.split.validation
     if not split.start <= config.through <= split.end:
@@ -72,7 +72,9 @@ def validate_config(code: Code, config: Config, plan):
                    or model.minimum_state_ess not in plan.search.state_ess
                    or model.minimum_regime_confidence not in plan.search.confidence):
         raise ValueError("unsupported regime configuration")
-    if config.hmm != regime or model.expected_return != "zero" or model.turnover_penalty:
+    if config.hmm != regime or model.expected_return != "zero" or (
+            model.turnover_penalty and not (ablation and code=="R3" and
+            model.turnover_penalty in plan.search.turnover_penalty)):
         raise ValueError("incorrect HMM mode, drift or penalty")
     if model.covariance_sessions not in plan.search.covariance_sessions:
         raise ValueError("unsupported calibration window")
@@ -98,17 +100,18 @@ def solve(context, clean, matrix, details, parity, scenarios=None):
     if tuple(matrix.columns) != context.assets or not matrix.index.equals(matrix.columns):
         raise ValueError("covariance order mismatch")
     constraints = {"default_weight":{"maximum":context.config.max_weight}}
-    if context.config.max_turnover is not None and context.state.shares:
+    penalty = context.config.model.turnover_penalty if context.state.shares else 0.
+    if (context.config.max_turnover is not None or penalty) and context.state.shares:
         if set(context.state.weights)-set(assets):
             raise ValueError("turnover constraint requires compatible holdings")
         constraints.update(previous_weights={a:context.state.weights.get(a,0) for a in assets},
-                           max_turnover=context.config.max_turnover)
+                           max_turnover=context.config.max_turnover if context.config.max_turnover is not None else 1.)
     method = "risk_parity" if parity else "minimum_variance"
     request = OptimizationRequest(assets=assets, method="minimum_cvar" if scenarios is not None else method,
         estimation_window=len(clean), expected_returns={"method":"zero"},
         constraints=constraints, covariance=details["estimator"])
     calibrated = (clean, matrix, details, np.zeros(len(assets)), scenarios)
-    optimizer = PortfolioOptimizer(context.observations, context.snapshot, request, calibrated=calibrated)
+    optimizer = PortfolioOptimizer(context.observations, context.snapshot, request, calibrated=calibrated, turnover_penalty=penalty)
     return optimizer.optimize(include_frontier=False)
 
 
