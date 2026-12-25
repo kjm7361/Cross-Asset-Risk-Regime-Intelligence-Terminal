@@ -1,6 +1,8 @@
 # Project status
 
-Milestone 4 Phases 1–7 complete locally on milestone-4-phase-7. [Phase 7 report](MILESTONE_4_PHASE_7_REPORT.md) and [reproduction](STATISTICAL_ENGINE_IMPLEMENTATION.md). Runtime c907b5b, test checkpoint 85a05c3. 383 backend and five frontend tests passed. Validation only. Preserve pinned Phase 6 artifacts and keep quarantine sealed. Next after review, prespecify Phase 8 matched ablation configurations and comparison masks before executing any variants.
+Milestone 4 Phases 1–8 implemented locally on milestone-4-phase-8. Verified source 3ff8e7d from 3b07ac1. [Report](MILESTONE_4_PHASE_8_REPORT.md) · [Resume instructions](ROBUSTNESS_STUDIES.md). All 21 paths and matched diagnostics finished. 406 backend and five frontend tests passed. No pending compute jobs. Cross-schedule ranking and independent review remain open. Keep quarantine sealed. Next after review is Phase 9 research UI.
+
+On restart check git status and log, then read the report. From backend run `.venv/bin/python -m app.research.robust_paths` followed by `.venv/bin/python -m app.research.robustness` only if resuming or reproducing. Verified artifacts are data/research/results/phase8/21790a3a-dfcf-463e-a752-873985fb4ffd.json and its -review.json sibling. Preserve original local inputs.
 
 ## Historical checkpoint · 2026-12-21
 
