@@ -375,7 +375,7 @@ def _replay(reader, config, strategy):
     if benchmark:
         strategy.frozen = None
         strategy.training_end = plan.split.training.end
-        validate_config(benchmark, config, plan)
+        validate_config(benchmark, config, plan, ablation=getattr(strategy,"ablation",False))
     provenance = dict(dataset=plan.dataset.dataset_id, sha256=plan.dataset.sha256,
                       snapshot=reader.manifest.snapshot_id, protocol=plan.protocol_id,
                       revision=plan.revision, split=plan.split.id, plan_hash=plan.configuration_hash(),

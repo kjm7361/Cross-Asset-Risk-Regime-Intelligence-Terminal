@@ -107,7 +107,12 @@ class RegimeStrategy(Benchmark):
             reason = str(exc)
             audit.reason = reason
             try:
-                alternative = Benchmark("E").decide(context)
+                fallback_context = context
+                if context.config.model.turnover_penalty:
+                    from dataclasses import replace
+                    model = context.config.model.model_copy(update={"turnover_penalty":0.})
+                    fallback_context = replace(context,config=context.config.model_copy(update={"model":model}))
+                alternative = Benchmark("E").decide(fallback_context)
                 return alternative.model_copy(update={"fallback":"E","conditional":audit,
                     "warnings":(reason,*alternative.warnings)})
             except (ValueError,RuntimeError,np.linalg.LinAlgError) as failure:
