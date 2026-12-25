@@ -60,7 +60,7 @@ def summarize(path):
 
 
 def band(x,daily,check):
-    return [bootstrap(x,b,daily,756 if daily else 36,check=check).model_dump(exclude={"bins","counts"})
+    return [bootstrap(x,b,daily,756 if daily else 36,check=check).model_dump(mode="json",exclude={"bins","counts"})
             for b in ((21,10,42) if daily else (3,2,6))]
 
 

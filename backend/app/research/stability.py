@@ -70,8 +70,8 @@ def diagnostics(path):
             row.update(reason=a.reason,solver=a.status,regularized=a.shrinkage!="none",
                        counts=[s.count for s in a.states],ess=[s.ess for s in a.states],
                        occupancy=np.mean(a.probability_history,axis=0).tolist() if a.probability_history else [],
-                       transition=a.transition,durations=duration(a.transition) if a.transition else [],
-                       occupation=a.occupation,first=a.first,selected=a.selected)
+                       transition=[list(t) for t in a.transition],durations=duration(a.transition) if a.transition else [],
+                       occupation=list(a.occupation),first=list(a.first),selected=a.selected)
             if a.within:
                 if not np.allclose(np.add(a.within,a.between),a.covariance,rtol=1e-10,atol=1e-14):
                     raise ValueError("mixture reconciliation")
