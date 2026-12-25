@@ -1,7 +1,7 @@
 """Ordered, validation-only design. Selection never reads performance statistics."""
 from typing import Literal
 from pydantic import JsonValue
-import numpy as np
+from math import fsum
 
 from .schemas import Frozen
 from .walkforward import Config, digest
@@ -75,7 +75,7 @@ def choose(rows,search):
     common = [d for d in calendar if all(r["loss"][d] is not None for r in pool)]
     if not calendar or len(common)<len(calendar)*search.selection_min_completeness:
         return dict(status="inconclusive intersection",selected=None,dates=common)
-    scores = {r["key"]:float(np.mean([r["loss"][d] for d in common])) for r in pool}
+    scores = {r["key"]:fsum(r["loss"][d] for d in common)/len(common) for r in pool}
     bound = min(scores.values())*(1+search.relative_loss_tie)
     tied = sorted((r for r in pool if scores[r["key"]]<=bound),
                   key=lambda r:(r["turnover"],r["states"],r["key"]))
